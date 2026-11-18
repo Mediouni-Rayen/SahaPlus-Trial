@@ -8,7 +8,7 @@ class StockController {
     function logout() { unset($_SESSION['admin']); redirect('home'); }
     function index() {
         require_admin();
-        view('back/stocks', ['stocks' => BloodStock::all(), 'facilities' => Facility::all()], 'layout');
+        view('back/stocks', ['stocks' => BloodStock::all(), 'facilities' => Facility::all(), 'appts' => DonationAppointment::all()], 'layout');
     }
     function save() {
         require_admin();

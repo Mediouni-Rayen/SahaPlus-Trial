@@ -1,4 +1,4 @@
-<?php $title = 'Rendez-vous'; ?>
+<?php $title = 'Patient'; $role = 'patient'; ?>
 <div class="grid">
 <form id="elig" class="card"><h2>Vérifier mon éligibilité</h2>
   <label>Âge <input type="number" name="age" min="1" required></label>
