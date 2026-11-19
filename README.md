@@ -20,6 +20,7 @@ Saha+ is an all-in-one digital health platform that connects health literacy, he
 - **Medical Map & Blood Donation Network** – hospitals, doctors filtered by specialty, blood donation centers, blood-type compatibility matrix and eligibility check.
 - **Mental Health SafeSpace** – video, privacy-blur or voice-only recordings sent to a therapist for asynchronous follow-up, with an emotion timeline.
 - **Guardrailed AI Health Assistant** – curated answers from reliable sources with 3-tier triage (informational / consult a professional / urgent).
+- **Personal Health Dashboard and Tracker** – track your personal health, progress, recovery and plan your medicine intake schedule.
 
 ## Tech Stack
 ### Frontend
@@ -48,6 +49,7 @@ Saha+ is an all-in-one digital health platform that connects health literacy, he
 - Mohammed Amdouni: AI health assistant
 - Marame Azizi: Recording safe space
 - Mohamed Rached Lakhel: Blood Donations
+- Nader Oueslati: Health Tracker
 
 ## Academic Context
 Developed at **Esprit School of Engineering – Tunisia**
