@@ -5,6 +5,10 @@
   background: #fff; transition: opacity .4s ease, visibility .4s ease;
 }
 #spinner.is-hidden, #preloader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Safety net without JavaScript: even if a script is blocked, slow or broken (offline CDN, JS error),
+   the loader fades out by itself after 3 seconds and can never trap the page. */
+#spinner, #preloader { animation: sp-loader-failsafe .4s ease 3s forwards; }
+@keyframes sp-loader-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 .sp-footer { padding: 1.25rem 1rem 1.5rem; text-align: center; color: #5b6b5d; }
 

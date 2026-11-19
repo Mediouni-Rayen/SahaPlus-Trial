@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="<?= htmlspecialchars(asset('ui-kit/assets/css/' . $kitStylesheet), ENT_QUOTES, 'UTF-8') ?>">
 <?php endforeach; ?>
 <?php foreach (['assistant.css', 'admin.css', 'shell.css'] as $appStylesheet): ?>
-<link rel="stylesheet" href="<?= htmlspecialchars(asset('app/Views/assets/css/' . $appStylesheet), ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars(asset('assets/css/' . $appStylesheet), ENT_QUOTES, 'UTF-8') ?>">
 <?php endforeach; ?>
 </head>
 <body class="sp-bg">
