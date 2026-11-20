@@ -1,0 +1,1 @@
+<section class="ht-page"><h1>Administration overview</h1><p>This module stores personal health information per account. Administrative access should be restricted to authorized staff; personal records are not exposed in this overview.</p><a class="ht-btn" href="<?=ht_e(base_url('index.php?page=dashboard'))?>">Open personal dashboard</a></section>

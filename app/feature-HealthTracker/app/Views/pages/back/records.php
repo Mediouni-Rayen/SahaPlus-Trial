@@ -1,0 +1,1 @@
+<section class="ht-page"><h1>Restricted administration</h1><p>Administrative management for personal health data is intentionally not enabled. Do not browse private patient records without an authorized purpose and access control.</p></section>
