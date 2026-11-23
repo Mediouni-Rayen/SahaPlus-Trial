@@ -3,12 +3,28 @@
 /** @var string $search */
 /** @var string $tier */
 /** @var string $csrf */
+/** @var array{entries: int, indexed: int, chunks: int, model: string}|null $ragStatus */
 ?>
 <section class="content-area" aria-labelledby="page-title"><div class="container-fluid">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div><h1 id="page-title" class="h3">Knowledge Base</h1><p class="text-muted mb-0">Educational entries used by the assistant. Each entry cites one or more trusted sources.</p></div>
-    <a class="btn btn-primary" href="<?= e(base_url('index.php?page=knowledge-base-form')) ?>">Add entry</a>
+    <div class="d-flex flex-wrap gap-2">
+      <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=knowledge-base-reindex')) ?>"
+            data-confirm="Rebuild the AI index of every entry? This calls the embedding API once per 16 chunks.">
+        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+        <button class="btn btn-outline-primary" type="submit">Rebuild index</button>
+      </form>
+      <a class="btn btn-primary" href="<?= e(base_url('index.php?page=knowledge-base-form')) ?>">Add entry</a>
+    </div>
   </div>
+  <p class="small mb-3 <?= ($ragStatus === null || $ragStatus['indexed'] < $ragStatus['entries']) ? 'text-danger' : 'text-muted' ?>">
+    <?php if ($ragStatus === null): ?>
+      AI index: table <code>ai_knowledge_chunk</code> not found. Import <code>database/rag_migration.sql</code>, then click “Rebuild index”.
+    <?php else: ?>
+      AI index: <?= (int)$ragStatus['indexed'] ?> of <?= (int)$ragStatus['entries'] ?> entries indexed (<?= (int)$ragStatus['chunks'] ?> chunks, model <?= e($ragStatus['model']) ?>).
+      <?php if ($ragStatus['indexed'] < $ragStatus['entries']): ?>Entries that are not indexed cannot be used by the assistant: click “Rebuild index”.<?php endif; ?>
+    <?php endif; ?>
+  </p>
   <div class="card"><div class="card-body">
     <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="<?= e(base_url('index.php')) ?>">
       <input type="hidden" name="page" value="knowledge-base">

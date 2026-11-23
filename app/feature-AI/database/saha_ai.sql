@@ -13,6 +13,8 @@ SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS saha_plus CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE saha_plus;
 
+-- RAG chunks reference ai_knowledge_entry: drop them first (table created by rag_migration.sql).
+DROP TABLE IF EXISTS ai_knowledge_chunk;
 DROP TABLE IF EXISTS ai_message;
 DROP TABLE IF EXISTS ai_conversation;
 DROP TABLE IF EXISTS ai_knowledge_entry_source;

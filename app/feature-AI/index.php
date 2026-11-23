@@ -14,8 +14,12 @@ session_start();   // used by the Back Office for confirmation messages and form
 require_once __DIR__ . '/ui-kit/helpers.php';          // base_url(), asset(), navActive()
 require_once __DIR__ . '/app/helpers.php';             // e(), text_length()
 require_once __DIR__ . '/app/Controllers/Controller.php';
-foreach (['Database', 'Source', 'KnowledgeEntry', 'TriageRule', 'Message', 'Conversation', 'AssistantSetting'] as $model) {
+foreach (['Database', 'Source', 'KnowledgeEntry', 'KnowledgeChunk', 'TriageRule', 'Message', 'Conversation', 'AssistantSetting'] as $model) {
     require_once __DIR__ . '/app/Models/' . $model . '.php';
+}
+// RAG services (order does not matter: classes are only used at run time)
+foreach (['RagException', 'LlmClient', 'Chunker', 'Embedder', 'Retriever', 'RagService'] as $service) {
+    require_once __DIR__ . '/app/Services/Rag/' . $service . '.php';
 }
 foreach ([
     'Front/AssistantController',
