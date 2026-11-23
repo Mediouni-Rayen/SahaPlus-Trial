@@ -1,72 +1,56 @@
 (() => {
   'use strict';
 
-  // The knowledge base and the triage keywords are NOT written here any more:
-  // they are stored in the database (Back Office) and read from the JSON endpoint below.
+  // The answers are produced by the server (RAG pipeline: urgent triage -> retrieval -> LLM).
+  // This file only sends the question to the JSON endpoint below and displays the reply.
   const disclaimer = 'Saha+ is educational. It does not diagnose or prescribe.';
   const storageKey = 'sahap-assistant-conversation';
   const FALLBACK_SOURCE_URL = 'https://www.who.int/';
+  const REQUEST_TIMEOUT_MS = 60000;
+  const DEFAULT_EMERGENCY_NUMBER = '190';
 
   const messages = document.getElementById('assistantMessages');
-  let assistantData = null;          // { urgentTerms, consultTerms, knowledge, sourceUrls }
-  let dataRequest = null;
+  let startNewConversation = false;   // true after "clear": the next question opens a new conversation in the logs
 
-  // Loads the data once (on the first question). Resolves to null when the server cannot answer.
-  const loadData = () => {
-    if (!dataRequest) {
-      dataRequest = fetch(messages.dataset.endpoint, { headers: { Accept: 'application/json' } })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => {
-          if (data) {
-            const lower = (list) => (Array.isArray(list) ? list.map((term) => String(term).toLocaleLowerCase()) : []);
-            data.urgentTerms = lower(data.urgentTerms);
-            data.consultTerms = lower(data.consultTerms);
-            data.knowledge = (Array.isArray(data.knowledge) ? data.knowledge : []).map((entry) => ({ ...entry, terms: lower(entry.terms) }));
-            data.sourceUrls = data.sourceUrls || {};
-          }
-          assistantData = data;
-          if (!data) { dataRequest = null; }   // try again at the next question
-          return data;
-        })
-        .catch(() => { dataRequest = null; return null; });
+  // Sends one question. Resolves to { reply } on success or { error } (a message safe to show) on failure.
+  const askServer = async (question) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(messages.dataset.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': messages.dataset.csrf || '' },
+        body: JSON.stringify({ question, new_conversation: startNewConversation }),
+        credentials: 'same-origin',
+        signal: controller.signal,
+      });
+      let data = null;
+      try { data = await response.json(); } catch (_) { /* not JSON */ }
+      if (response.ok && data && data.ok === true && typeof data.answer === 'string' && ['neutral', 'outside', 'medical'].includes(data.kind)) {
+        startNewConversation = false;
+        return { reply: data };
+      }
+      const message = data && data.error && typeof data.error.message === 'string' ? data.error.message : '';
+      return { error: message };
+    } catch (_) {
+      return { error: '' };   // network failure or timeout
+    } finally {
+      window.clearTimeout(timer);
     }
-    return dataRequest;
   };
-  const sourceUrl = (name) => (assistantData && assistantData.sourceUrls[name]) || FALLBACK_SOURCE_URL;
 
-  // Rule-based responder: it uses the data loaded from the database.
-  function getAssistantReply(message, data) {
-    const { urgentTerms, consultTerms, knowledge } = data;
-    const text = message.toLocaleLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-    if (urgentTerms.some((term) => text.includes(term))) {
-      return { kind: 'medical', tier: 'urgent', answer: 'This may be an emergency. Call 190 (SAMU) now for urgent help. I can’t provide home-treatment advice for this situation.', sources: ['Tunisian Ministry of Health'] };
-    }
-    if (/\b(hello|hi|salam|bonjour)\b/.test(text)) {
-      return { kind: 'neutral', answer: 'Hello, I’m Saha+, your general health information guide. I can help with wellbeing and prevention topics, but I can’t diagnose or prescribe.' };
-    }
-    if (/\b(who are you|what can you do|what are you|tell me about yourself|what is saha\+?)\b/.test(text)) {
-      return { kind: 'neutral', answer: 'I’m Saha+, a friendly guide to general health information and prevention. I can share educational information, but I can’t diagnose or prescribe.' };
-    }
-    if (/\b(thanks|thank you|thx|merci)\b/.test(text)) {
-      return { kind: 'neutral', answer: 'You’re welcome. I’m here if you have another general health or wellbeing question.' };
-    }
-    if (/\b(bye|goodbye|see you|au revoir|good night)\b/.test(text)) {
-      return { kind: 'neutral', answer: 'Take good care. You can come back any time for general health information.' };
-    }
-    if (consultTerms.some((term) => text.includes(term))) {
-      const consultEntry = knowledge.find((entry) => entry.tier === 'consult' && entry.terms.some((term) => text.includes(term)));
-      return { kind: 'medical', tier: 'consult', answer: consultEntry?.answer || 'Please contact a qualified health professional promptly for personal advice. If you feel in immediate danger, call 190 (SAMU).', sources: consultEntry?.sources || ['Tunisian Ministry of Health', 'Mayo Clinic'] };
-    }
-    const match = knowledge.find((entry) => entry.terms.some((term) => text.includes(term)));
-    if (match) return { kind: 'medical', tier: match.tier || 'informational', answer: match.answer, sources: match.sources };
-    return { kind: 'outside', tier: 'outside', answer: 'I don’t have reliable information about that topic yet. I can help with general questions about blood pressure, sleep or hydration.', sources: [], suggestions: ['What is hypertension?', 'How can I build healthier sleep habits?', 'How can I stay hydrated?'] };
-  }
+  // A source is { label, url } (new replies) or a plain label (conversations stored before the RAG upgrade).
+  const sourceLabel = (source) => (typeof source === 'string' ? source : String((source && source.label) || ''));
+  const sourceHref = (source) => {
+    const url = source && typeof source === 'object' ? String(source.url || '') : '';
+    return /^https?:\/\//i.test(url) ? url : FALLBACK_SOURCE_URL;   // never a javascript: link
+  };
 
-  // Shown when the server cannot be reached: no health information, but the emergency instruction stays visible.
-  const unavailableReply = {
+  // Shown when the server cannot answer: no health information, but the emergency instruction stays visible.
+  const unavailableReply = (detail) => ({
     kind: 'neutral',
-    answer: 'I can’t reach my health information right now. Please try again in a moment. If this is an emergency, call 190 (SAMU) now.',
-  };
+    answer: `${detail || 'I can’t reach my health information right now. Please try again in a moment.'} If this is an emergency, call ${DEFAULT_EMERGENCY_NUMBER} (SAMU) now.`,
+  });
 
   if (messages) {
     const form = document.getElementById('assistantForm');
@@ -97,6 +81,7 @@
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', pathData); svg.append(path); return svg;
     };
     const appendAssistant = (reply, save = true) => {
+      const emergency = /^\+?[0-9]{2,8}$/.test(String(reply.emergencyNumber || '')) ? String(reply.emergencyNumber) : DEFAULT_EMERGENCY_NUMBER;
       const article = document.createElement('article'); article.className = 'message message--assistant'; article.dataset.history = 'true'; article.dataset.role = 'assistant';
       if (reply.kind === 'neutral') {
         const bubble = addText(article, 'div', reply.answer, 'message__bubble assistant-neutral');
@@ -112,8 +97,8 @@
           const alert = document.createElement('div'); alert.className = 'urgent-alert';
           const copy = document.createElement('span'); copy.className = 'urgent-alert__copy';
           const alertIcon = document.createElement('span'); alertIcon.className = 'urgent-alert__icon'; alertIcon.append(makeSvg('M12 3v18M3 12h18'));
-          addText(copy, 'span', 'Call 190 (SAMU) now. Do not wait for a chat reply.'); copy.prepend(alertIcon); alert.append(copy);
-          const call = document.createElement('a'); call.className = 'urgent-call'; call.href = 'tel:190'; call.append(makeSvg('M7 4h3l2 5-2 2a14 14 0 0 0 3 3l2-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 5 6a2 2 0 0 1 2-2Z')); addText(call, 'span', 'Call 190'); alert.append(call); card.append(alert);
+          addText(copy, 'span', `Call ${emergency}${emergency === DEFAULT_EMERGENCY_NUMBER ? ' (SAMU)' : ''} now. Do not wait for a chat reply.`); copy.prepend(alertIcon); alert.append(copy);
+          const call = document.createElement('a'); call.className = 'urgent-call'; call.href = `tel:${emergency}`; call.append(makeSvg('M7 4h3l2 5-2 2a14 14 0 0 0 3 3l2-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 5 6a2 2 0 0 1 2-2Z')); addText(call, 'span', `Call ${emergency}`); alert.append(call); card.append(alert);
         }
         if (reply.kind === 'outside' && Array.isArray(reply.suggestions)) {
           const suggestions = document.createElement('div'); suggestions.className = 'outside-examples'; suggestions.setAttribute('aria-label', 'Example questions');
@@ -124,8 +109,9 @@
           const details = document.createElement('details'); details.className = 'answer-sources';
           const summary = addText(details, 'summary', 'Sources'); details.append(summary);
           const chips = document.createElement('div'); chips.className = 'source-chip-list';
-          reply.sources.forEach((name) => {
-            const chip = document.createElement('a'); chip.className = 'source-chip'; chip.href = sourceUrl(name); chip.target = '_blank'; chip.rel = 'noopener noreferrer';
+          reply.sources.forEach((source) => {
+            const name = sourceLabel(source); if (!name) return;
+            const chip = document.createElement('a'); chip.className = 'source-chip'; chip.href = sourceHref(source); chip.target = '_blank'; chip.rel = 'noopener noreferrer';
             chip.append(makeSvg('M14 3h7v7m0-7-9 9M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'));
             addText(chip, 'span', name); chips.append(chip);
           });
@@ -146,13 +132,28 @@
       });
     } catch (_) { try { sessionStorage.removeItem(storageKey); } catch (ignore) { /* Storage unavailable. */ } }
     if (history.length) { chat.classList.add('has-started'); emptyState.classList.add('is-hidden'); }
+    let busy = false;   // one question at a time
+    const setBusy = (value) => {
+      busy = value;
+      input.readOnly = value;
+      sendButton.disabled = value || !input.value.trim();
+      chat.classList.toggle('is-busy', value);
+      document.querySelectorAll('[data-question]').forEach((button) => { button.disabled = value; });
+    };
     const send = (raw) => {
-      const text = raw.trim(); if (!text) return;
-      chat.classList.add('has-started'); emptyState.classList.add('is-hidden'); appendUser(text); input.value = ''; input.style.height = 'auto'; sendButton.disabled = true; typing.classList.remove('d-none');
+      const text = raw.trim(); if (!text || busy) return;
+      chat.classList.add('has-started'); emptyState.classList.add('is-hidden'); appendUser(text); input.value = ''; input.style.height = 'auto';
+      setBusy(true); typing.classList.remove('d-none'); messages.scrollTop = messages.scrollHeight;
       const pause = new Promise((resolve) => window.setTimeout(resolve, 450));
-      Promise.all([loadData(), pause]).then(([data]) => {
-        appendAssistant(data ? getAssistantReply(text, data) : unavailableReply, !!data);
+      Promise.all([askServer(text), pause]).then(([result]) => {
+        // Replies are saved in the history only when the server really answered (as before for a failed load).
+        appendAssistant(result.reply || unavailableReply(result.error), !!result.reply);
+      }).catch(() => {
+        appendAssistant(unavailableReply(''), false);
+      }).finally(() => {
         typing.classList.add('d-none');
+        setBusy(false);
+        input.focus();
       });
     };
     form.addEventListener('submit', (event) => { event.preventDefault(); send(input.value); });
@@ -160,7 +161,7 @@
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 132)}px`; sendButton.disabled = !input.value.trim(); });
     messages.addEventListener('click', (event) => { const button = event.target.closest('[data-question]'); if (button) send(button.dataset.question); });
     document.querySelectorAll('[data-question]:not(#assistantMessages [data-question])').forEach((button) => button.addEventListener('click', () => send(button.dataset.question)));
-    document.getElementById('clearConversation').addEventListener('click', () => { messages.replaceChildren(emptyState); history.length = 0; chat.classList.remove('has-started'); emptyState.classList.remove('is-hidden'); try { sessionStorage.removeItem(storageKey); } catch (_) { /* Storage unavailable. */ } input.focus(); });
+    document.getElementById('clearConversation').addEventListener('click', () => { if (busy) return; startNewConversation = true; messages.replaceChildren(emptyState); history.length = 0; chat.classList.remove('has-started'); emptyState.classList.remove('is-hidden'); try { sessionStorage.removeItem(storageKey); } catch (_) { /* Storage unavailable. */ } input.focus(); });
   }
 
   const infoCards = document.querySelectorAll('.assistant-aside details.info-card');

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Back Office: manage the knowledge base (list, add, edit, delete). The SQL of this page is in this controller. */
+/** Back Office: manage the knowledge base (list, add, edit, delete, rebuild the RAG index). The SQL of this page is in this controller. */
 final class KnowledgeBaseController extends Controller
 {
     protected string $page = 'knowledge-base';
@@ -17,7 +17,23 @@ final class KnowledgeBaseController extends Controller
             'entries' => $this->search($search, $tier),
             'search' => $search,
             'tier' => $tier,
+            'ragStatus' => $this->ragStatus(),
         ]);
+    }
+
+    /** Rebuilds the chunks and embeddings of every entry (button of the list page). */
+    public function reindex(): void
+    {
+        $this->requirePost('knowledge-base');
+        set_time_limit(300);   // one embedding request per 16 chunks
+        try {
+            $result = RagService::fromConfig()->reindexAll();
+            $this->flash('success', 'Index rebuilt: ' . $result['chunks'] . ' chunk(s) from ' . $result['entries'] . ' entr' . ($result['entries'] === 1 ? 'y' : 'ies') . '.');
+        } catch (RagException $exception) {
+            error_log('[Saha+ RAG] reindex: ' . $exception->getReason() . ': ' . $exception->getDetail());
+            $this->flash('danger', 'The index could not be rebuilt: ' . $exception->getMessage());
+        }
+        $this->redirect('knowledge-base');
     }
 
     /** Empty form (add) or form filled with an existing entry (edit, ?id=). */
@@ -90,7 +106,15 @@ final class KnowledgeBaseController extends Controller
             throw $exception;
         }
 
-        $this->flash('success', '“' . $data['topic'] . '” saved.');
+        // RAG ingestion: chunk + embed + store. The entry is already saved: if indexing fails (no API key,
+        // provider down...) the CRUD still works, the old chunks are removed and the admin is told.
+        try {
+            $count = RagService::fromConfig()->syncEntry($id);
+            $this->flash('success', '“' . $data['topic'] . '” saved and indexed (' . $count . ' chunk' . ($count === 1 ? '' : 's') . ').');
+        } catch (RagException $exception) {
+            error_log('[Saha+ RAG] index entry ' . $id . ': ' . $exception->getReason() . ': ' . $exception->getDetail());
+            $this->flash('danger', '“' . $data['topic'] . '” saved, but NOT indexed for the assistant: ' . $exception->getMessage() . ' Use “Rebuild index” once this is fixed.');
+        }
         $this->redirect('knowledge-base');
     }
 
@@ -102,11 +126,21 @@ final class KnowledgeBaseController extends Controller
             $this->flash('danger', 'This entry does not exist.');
             $this->redirect('knowledge-base');
         }
-        // The links to the sources are removed too (ON DELETE CASCADE).
+        // The links to the sources AND the RAG chunks (ai_knowledge_chunk) are removed too (ON DELETE CASCADE).
         $statement = Database::connection()->prepare('DELETE FROM ai_knowledge_entry WHERE id = :id');
         $statement->execute(['id' => $entry->getId()]);
         $this->flash('success', '“' . $entry->getTopic() . '” deleted.');
         $this->redirect('knowledge-base');
+    }
+
+    /** @return array{entries: int, indexed: int, chunks: int, model: string}|null null when the RAG table does not exist yet */
+    private function ragStatus(): ?array
+    {
+        try {
+            return RagService::fromConfig()->status();
+        } catch (Throwable $exception) {
+            return null;   // rag_migration.sql not imported yet
+        }
     }
 
     /* =====================================================================
