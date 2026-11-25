@@ -9,6 +9,9 @@
  *
  * The provider is any OpenAI-compatible API: it must answer POST {api_base_url}/chat/completions
  * and POST {api_base_url}/embeddings (OpenAI, Azure-OpenAI-compatible gateways, Ollama, LM Studio, vLLM, ...).
+ *
+ * Embeddings can use a DIFFERENT provider than the chat (e.g. chat on Groq, embeddings on Ollama):
+ * set embedding_api_base_url. When it is empty, embeddings use api_base_url / api_key like before.
  */
 
 /** Reads an environment variable; $default when it is missing or empty. */
@@ -18,7 +21,7 @@ $env = static function (string $name, mixed $default = null): mixed {
 };
 
 $config = [
-    // ---- Provider ---------------------------------------------------------
+    // ---- Provider (chat) ----------------------------------------------------
     'api_base_url'     => (string)$env('RAG_API_BASE_URL', 'https://api.openai.com/v1'),
     'api_key'          => (string)$env('RAG_API_KEY', ''),
     'api_key_required' => filter_var($env('RAG_API_KEY_REQUIRED', true), FILTER_VALIDATE_BOOLEAN), // false for local servers
@@ -28,6 +31,13 @@ $config = [
     'connect_timeout'  => (int)$env('RAG_CONNECT_TIMEOUT', 8),   // seconds
     'verify_ssl'       => filter_var($env('RAG_VERIFY_SSL', true), FILTER_VALIDATE_BOOLEAN),
     'embedding_batch'  => 16,                                    // texts sent per /embeddings request
+
+    // ---- Provider (embeddings, optional separate provider) --------------------
+    // Leave embedding_api_base_url empty to reuse the chat provider above (URL and key).
+    // The chat API key is NEVER sent to a different embeddings URL.
+    'embedding_api_base_url'     => (string)$env('RAG_EMBEDDING_API_BASE_URL', ''),
+    'embedding_api_key'          => (string)$env('RAG_EMBEDDING_API_KEY', ''),
+    'embedding_api_key_required' => filter_var($env('RAG_EMBEDDING_API_KEY_REQUIRED', false), FILTER_VALIDATE_BOOLEAN), // only used with a separate URL
 
     // ---- Generation ---------------------------------------------------------
     'temperature'      => (float)$env('RAG_TEMPERATURE', 0.2),   // low: stay close to the retrieved text

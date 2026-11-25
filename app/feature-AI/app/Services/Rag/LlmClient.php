@@ -4,13 +4,20 @@ declare(strict_types=1);
 /**
  * Minimal client for an OpenAI-compatible API, using PHP cURL (no library).
  *   chat()        -> POST {api_base_url}/chat/completions
- *   embeddings()  -> POST {api_base_url}/embeddings
+ *   embeddings()  -> POST {embedding_api_base_url or api_base_url}/embeddings
+ *
+ * Chat and embeddings may use two different providers (e.g. Groq for chat, Ollama for embeddings).
+ * If embedding_api_base_url is empty, embeddings reuse the chat URL and key.
+ * The chat key is never sent to a different embeddings URL.
  *
  * Every failure becomes a RagException: a safe message for the visitor, the technical detail for the log.
  * The API key is only ever sent in the Authorization header; it is never logged nor put in a message.
  */
 final class LlmClient
 {
+    private const PURPOSE_CHAT = 'chat';
+    private const PURPOSE_EMBEDDING = 'embedding';
+
     /** @var array<string, mixed> */
     private array $config;
 
@@ -29,14 +36,14 @@ final class LlmClient
      */
     public function chat(array $messages): string
     {
-        $this->assertConfigured($this->chatModel());
+        $this->assertConfigured(self::PURPOSE_CHAT, $this->chatModel());
         $payload = [
             'model' => $this->chatModel(),
             'messages' => $messages,
             'temperature' => (float)$this->config['temperature'],
             (string)$this->config['max_tokens_param'] => (int)$this->config['max_tokens'],
         ];
-        $data = $this->post('/chat/completions', $payload);
+        $data = $this->post(self::PURPOSE_CHAT, '/chat/completions', $payload);
 
         $text = $data['choices'][0]['message']['content'] ?? null;
         if (!is_string($text) || trim($text) === '') {
@@ -51,11 +58,11 @@ final class LlmClient
      */
     public function embeddings(array $texts): array
     {
-        $this->assertConfigured($this->embeddingModel());
+        $this->assertConfigured(self::PURPOSE_EMBEDDING, $this->embeddingModel());
         if ($texts === []) {
             return [];
         }
-        $data = $this->post('/embeddings', [
+        $data = $this->post(self::PURPOSE_EMBEDDING, '/embeddings', [
             'model' => $this->embeddingModel(),
             'input' => array_values($texts),
         ]);
@@ -92,12 +99,42 @@ final class LlmClient
 
     /* ===================================================================== */
 
-    private function assertConfigured(string $model): void
+    /**
+     * Base URL, key and "key required" flag for chat or embeddings.
+     * Embeddings use their own provider only when embedding_api_base_url is set.
+     *
+     * @return array{base_url: string, key: string, key_required: bool, separate: bool}
+     */
+    private function endpoint(string $purpose): array
     {
+        if ($purpose === self::PURPOSE_EMBEDDING) {
+            $embeddingUrl = trim((string)($this->config['embedding_api_base_url'] ?? ''));
+            if ($embeddingUrl !== '') {
+                return [
+                    'base_url' => $embeddingUrl,
+                    'key' => trim((string)($this->config['embedding_api_key'] ?? '')),
+                    'key_required' => !empty($this->config['embedding_api_key_required']),
+                    'separate' => true,
+                ];
+            }
+        }
+        return [
+            'base_url' => trim((string)$this->config['api_base_url']),
+            'key' => trim((string)$this->config['api_key']),
+            'key_required' => !empty($this->config['api_key_required']),
+            'separate' => false,
+        ];
+    }
+
+    private function assertConfigured(string $purpose, string $model): void
+    {
+        $endpoint = $this->endpoint($purpose);
+        $prefix = ($purpose === self::PURPOSE_EMBEDDING && $endpoint['separate']) ? 'embedding_' : '';
+
         $missing = [];
-        if (trim((string)$this->config['api_base_url']) === '') { $missing[] = 'api_base_url'; }
-        if ($model === '') { $missing[] = 'model'; }
-        if (!empty($this->config['api_key_required']) && trim((string)$this->config['api_key']) === '') { $missing[] = 'api_key'; }
+        if ($endpoint['base_url'] === '') { $missing[] = $prefix . 'api_base_url'; }
+        if ($model === '') { $missing[] = $purpose === self::PURPOSE_EMBEDDING ? 'embedding_model' : 'chat_model'; }
+        if ($endpoint['key_required'] && $endpoint['key'] === '') { $missing[] = $prefix . 'api_key'; }
         if ($missing !== []) {
             throw new RagException(
                 RagException::NOT_CONFIGURED,
@@ -114,12 +151,13 @@ final class LlmClient
      * @param array<string, mixed> $payload
      * @return array<string, mixed> decoded JSON body
      */
-    private function post(string $path, array $payload): array
+    private function post(string $purpose, string $path, array $payload): array
     {
-        $url = rtrim((string)$this->config['api_base_url'], '/') . $path;
+        $endpoint = $this->endpoint($purpose);
+        $url = rtrim($endpoint['base_url'], '/') . $path;
         $headers = ['Content-Type: application/json', 'Accept: application/json'];
-        if (trim((string)$this->config['api_key']) !== '') {
-            $headers[] = 'Authorization: Bearer ' . trim((string)$this->config['api_key']);
+        if ($endpoint['key'] !== '') {
+            $headers[] = 'Authorization: Bearer ' . $endpoint['key'];
         }
 
         $curl = curl_init($url);
