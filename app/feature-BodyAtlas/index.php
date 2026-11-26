@@ -6,7 +6,7 @@ ini_set('display_errors', '1');
 require_once __DIR__ . '/ui-kit/helpers.php';
 require_once __DIR__ . '/app/helpers.php';
 require_once __DIR__ . '/app/Controllers/Controller.php';
-foreach (['Organ', 'Symptom', 'User'] as $model) {
+foreach (['Organ', 'Symptom'] as $model) {
     require_once __DIR__ . '/app/Models/' . $model . '.php';
 }
 foreach (['Front/BodyAtlasController', 'Front/AuthController', 'Back/OrganAdminController', 'Back/SymptomAdminController', 'Back/UserAdminController'] as $controller) {
