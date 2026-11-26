@@ -1,3 +1,4 @@
+<link rel="icon" type="image/svg+xml" href="<?= e(asset('shared/assets/img/saha-mark.svg')) ?>">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Saha+ administration">
 <title><?= e($title ?? 'Saha+ Admin') ?> | Saha+ Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
