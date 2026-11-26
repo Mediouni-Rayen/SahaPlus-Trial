@@ -27,7 +27,9 @@ function asset(string $path): string
     return str_starts_with($path, 'shared/') ? base_url('../' . $path) : base_url($path);
 }
 
-session_start();   // used by the Back Office for confirmation messages and form protection
+// Saha+ accounts (User module): shared secure session + role checks
+require_once __DIR__ . '/../shared/auth/guard.php';
+saha_session_start();   // also used by the Back Office for confirmation messages and form protection
 
 require_once __DIR__ . '/../shared/helpers.php';   // navActive(), e()
 require_once __DIR__ . '/app/helpers.php';         // is_tunisian_phone(), text_length()
@@ -45,6 +47,11 @@ if (!isset($routes[$page])) {
     http_response_code(404);
     echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><body><main><h1>Page not found</h1><a href="index.php">Open the Medical Map</a></main></body></html>';
     exit;
+}
+
+// Back Office pages are reserved to administrators (front office stays public)
+if ($page === 'dashboard' || str_starts_with($page, 'admin-')) {
+    saha_require_role('admin');
 }
 
 [$class, $method] = $routes[$page];
