@@ -1,0 +1,81 @@
+/* SafeSpace (Record module) – recorder styles by Marame Azizi, adapted to the shared Saha+ theme. */
+.hidden { display: none !important; }
+
+/* ---------- Sub-navigation of the module ---------- */
+.ss-subnav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1.5rem; }
+.ss-subnav a { padding: .45rem .9rem; border-radius: 999px; color: #1f4a35; font-weight: 600; text-decoration: none; }
+.ss-subnav a:hover, .ss-subnav a.is-active { background: #e4eddc; }
+.ss-subnav__me { margin-left: auto; color: #6b6a5c; font-size: .85rem; }
+.ss-subnav__me a { padding: 0; }
+
+/* ---------- Recorder ---------- */
+.modes { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; padding: 0; border: 0; }
+.modes label { border: 1.5px solid #14a05f; border-radius: 999px; padding: 8px 14px; cursor: pointer; background: #e6f6ec; }
+.modes:disabled label { opacity: .6; cursor: not-allowed; }
+.prompt-label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+
+.stage { position: relative; width: 100%; max-width: 720px; aspect-ratio: 4 / 3; margin-top: 10px; background: #0d3b2e; border-radius: 12px; overflow: hidden; }
+.stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); /* mirror like a selfie */ }
+#voiceOverlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #0d3b2e; color: #fff; font-size: 22px; line-height: 1.6; }
+#timer { position: absolute; top: 10px; right: 12px; background: rgba(0, 0, 0, .6); color: #fff; padding: 4px 10px; border-radius: 8px; font-family: monospace; }
+.live { margin: 10px 0; font-size: 14px; color: #444; }
+
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.ss-stop { color: #fff; background: #c0392b; border-color: #c0392b; }
+.ss-stop:disabled { background: #d9b3ae; border-color: #d9b3ae; }
+.ss-danger { color: #fff; background: #a9322b; border-color: #a9322b; }
+button:disabled { cursor: not-allowed; opacity: .65; }
+
+.progress { height: 8px; max-width: 720px; background: #e3ece7; border-radius: 99px; overflow: hidden; }
+#bar { height: 100%; width: 0; background: #14a05f; transition: width .3s; }
+.hint { color: #777; }
+
+/* ---------- Mood overview ---------- */
+.mood-box { display: flex; gap: 16px; align-items: center; background: #e6f6ec; border: 1.5px solid #14a05f; border-radius: 12px; padding: 14px; }
+#moodEmoji { font-size: 52px; line-height: 1; }
+.mood-title { font-weight: bold; font-size: 18px; }
+#moodName { text-transform: capitalize; }
+
+.bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 14px; }
+.bar-row .name { width: 110px; text-transform: capitalize; }
+.bar-row .track { flex: 1; height: 14px; background: #e3ece7; border-radius: 99px; overflow: hidden; }
+.bar-row .fill { height: 100%; background: #14a05f; }
+.bar-row .pct { width: 52px; text-align: right; font-family: monospace; }
+
+.timeline { display: flex; flex-wrap: wrap; gap: 4px; }
+.timeline__slice { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #f1f5ee; font-size: 18px; cursor: default; }
+
+.indicators { padding-left: 0; list-style: none; }
+.indicators li { margin: 8px 0; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; color: #fff; }
+.tag.low { background: #14a05f; }
+.tag.medium { background: #b37400; }
+.tag.high { background: #c0392b; }
+
+#playback, #playbackAudio, .ss-player { width: 100%; max-width: 720px; border-radius: 10px; background: #0d3b2e; }
+audio.ss-player, #playbackAudio { background: transparent; }
+
+.disclaimer { background: #fef7e0; border: 1.5px dashed #e8b84a; border-radius: 10px; padding: 12px; font-size: 13px; margin-top: 16px; }
+
+/* ---------- Send form + validation messages ---------- */
+.send-box { padding: 16px; border: 1.5px solid #d3ddc9; border-radius: 12px; background: #fbf9f2; }
+.send-box .sp-field { margin-bottom: .8rem; }
+.consent { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+.consent input { margin-top: .3rem; }
+.field-error { display: block; min-height: 1.1em; color: #a9322b; font-size: .82rem; }
+.is-invalid { border-color: #a9322b !important; }
+
+/* ---------- My sessions ---------- */
+.ss-list { display: grid; gap: .8rem; }
+.ss-item { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; color: inherit; text-decoration: none; }
+.ss-item:hover { transform: translateY(-2px); }
+.ss-item__emoji { font-size: 2rem; }
+.ss-item__main { display: grid; flex: 1; }
+.ss-item__main small { color: #6b6a5c; }
+.ss-status { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.ss-status--sent { color: #302300; background: #f4cf6d; }
+.ss-status--reviewed { color: #fff; background: #1f7a4d; }
+.ss-prompt { margin-bottom: 1rem; font-style: italic; }
+.ss-prompt span { display: block; color: #6b6a5c; font-size: .75rem; font-style: normal; font-weight: 700; text-transform: uppercase; }
+.ss-note { padding: 1rem; border-left: 4px solid #14a05f; border-radius: 8px; background: #f1f5ee; white-space: normal; }
+.danger-zone { border-color: #e7c3bd; }
