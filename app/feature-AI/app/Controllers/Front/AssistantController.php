@@ -145,7 +145,7 @@ final class AssistantController extends Controller
         try {
             if ($conversationId === 0) {
                 $pdo->prepare('INSERT INTO ai_conversation (user_name, tier, status) VALUES (:user, :tier, :status)')
-                    ->execute(['user' => 'Anonymous', 'tier' => $tier, 'status' => $tier === 'informational' ? 'Completed' : 'Escalated']);
+                    ->execute(['user' => $this->conversationUserName(), 'tier' => $tier, 'status' => $tier === 'informational' ? 'Completed' : 'Escalated']);
                 $conversationId = (int)$pdo->lastInsertId();
             } elseif (($tierRank[$tier] ?? 1) > ($tierRank[(string)$current] ?? 1)) {
                 // The conversation keeps its most serious tier.
@@ -164,6 +164,16 @@ final class AssistantController extends Controller
             throw $exception;
         }
         $_SESSION['ai_conversation_id'] = $conversationId;
+    }
+
+    /** Name of the logged-in Saha+ user (written in the shared session by the User module), 'Anonymous' for visitors. */
+    private function conversationUserName(): string
+    {
+        $name = $_SESSION['user_name'] ?? null;
+        if (!isset($_SESSION['user_id']) || !is_string($name) || trim($name) === '') {
+            return 'Anonymous';
+        }
+        return mb_substr(trim($name), 0, 60);   // ai_conversation.user_name is VARCHAR(60)
     }
 
     public function comingSoon(): void
