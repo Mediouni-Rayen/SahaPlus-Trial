@@ -3,6 +3,10 @@ declare(strict_types=1);
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
+// Saha+ accounts (User module): shared secure session + role checks
+require_once __DIR__ . '/../shared/auth/guard.php';
+saha_session_start();
+
 require_once __DIR__ . '/ui-kit/helpers.php';
 require_once __DIR__ . '/app/Controllers/Controller.php';
 foreach (['Source', 'KnowledgeEntry', 'TriageRule', 'Message', 'Conversation'] as $model) {
@@ -18,6 +22,10 @@ if (!isset($routes[$page])) {
     $title = 'Page not found';
     echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><body><main><h1>Page not found</h1><a href="index.php?page=assistant">Open assistant</a></main></body></html>';
     exit;
+}
+// Back Office pages are reserved to administrators (the assistant itself stays public)
+if (in_array($page, ['assistant-logs', 'knowledge-base', 'triage-rules', 'assistant-settings'], true)) {
+    saha_require_role('admin');
 }
 [$class, $method] = $routes[$page];
 (new $class())->$method();
