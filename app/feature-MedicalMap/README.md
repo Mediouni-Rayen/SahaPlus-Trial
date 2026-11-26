@@ -89,15 +89,15 @@ feature-MedicalMap/
 ├── app/
 │   ├── routes.php             # page key => [Controller, method]
 │   ├── helpers.php            # is_tunisian_phone(), text_length()
-│   ├── Models/
+│   ├── Models/                # the data only: private attributes, getters/setters, fromArray() – no SQL
 │   │   ├── Database.php       # shared PDO connection
 │   │   ├── Governorate.php    # the 24 governorates + limits of Tunisia
-│   │   ├── Facility.php       # read, search, validate, create, update, delete
-│   │   └── Doctor.php         # read, search, validate, create, update, delete
-│   ├── Controllers/
-│   │   ├── Controller.php     # render(), redirect(), flash messages, form token
-│   │   ├── Front/MapController.php
-│   │   └── Back/FacilityAdminController.php, DoctorAdminController.php
+│   │   ├── Facility.php       # a facility (+ typeLabel(), toFormData())
+│   │   └── Doctor.php         # a doctor (+ fullName(), toFormData())
+│   ├── Controllers/           # all the logic: SQL queries (PDO prepared statements) and validation
+│   │   ├── Controller.php     # render(), redirect(), flash messages, form token + shared queries
+│   │   ├── Front/MapController.php      # map search (filters), cities, JSON for the map
+│   │   └── Back/FacilityAdminController.php, DoctorAdminController.php   # search, validate, create, update, delete
 │   └── Views/
 │       ├── layout_front.php   # Front Office shell (shared Saha+ partials)
 │       ├── layout.php         # Back Office shell (shared Saha+ partials)
