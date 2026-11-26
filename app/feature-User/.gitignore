@@ -1,0 +1,5 @@
+# Private settings of each computer (passwords, API keys)
+config/app.local.php
+# Runtime files
+storage/logs/*
+!storage/logs/.gitkeep
