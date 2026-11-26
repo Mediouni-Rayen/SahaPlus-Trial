@@ -31,20 +31,20 @@
       <table class="table align-middle">
         <thead><tr><th>#</th><th>Doctor</th><th>Specialty</th><th>Facility</th><th>Governorate</th><th>Contact</th><th class="text-end">Actions</th></tr></thead>
         <tbody>
-        <?php foreach ($doctors as $doctor): $facility = $facilitiesById[$doctor->facilityId] ?? null; ?>
+        <?php foreach ($doctors as $doctor): $facility = $facilitiesById[$doctor->getFacilityId()] ?? null; ?>
           <tr>
-            <td><?= (int)$doctor->id ?></td>
+            <td><?= (int)$doctor->getId() ?></td>
             <td class="fw-semibold"><?= e($doctor->fullName()) ?></td>
-            <td><span class="sp-pill"><?= e($doctor->specialty) ?></span></td>
-            <td><?= e($facility?->name ?? '—') ?></td>
-            <td><?= e($facility?->governorate ?? '—') ?></td>
-            <td class="small"><?= e($doctor->email ?? '—') ?><?= $doctor->phone !== null ? '<br>' . e($doctor->phone) : '' ?></td>
+            <td><span class="sp-pill"><?= e($doctor->getSpecialty()) ?></span></td>
+            <td><?= e($facility?->getName() ?? '—') ?></td>
+            <td><?= e($facility?->getGovernorate() ?? '—') ?></td>
+            <td class="small"><?= e($doctor->getEmail() ?? '—') ?><?= $doctor->getPhone() !== null ? '<br>' . e($doctor->getPhone()) : '' ?></td>
             <td class="text-end text-nowrap">
-              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=admin-doctor-form&id=' . $doctor->id)) ?>">Edit</a>
+              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=admin-doctor-form&id=' . $doctor->getId())) ?>">Edit</a>
               <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=admin-doctor-delete')) ?>"
                     data-confirm="Delete <?= e($doctor->fullName()) ?>?">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                <input type="hidden" name="id" value="<?= (int)$doctor->id ?>">
+                <input type="hidden" name="id" value="<?= (int)$doctor->getId() ?>">
                 <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
               </form>
             </td>

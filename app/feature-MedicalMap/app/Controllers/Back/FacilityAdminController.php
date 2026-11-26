@@ -17,12 +17,12 @@ final class FacilityAdminController extends Controller
 
         // Number of doctors per facility: [facilityId => count]
         $doctorCounts = [];
-        foreach (Doctor::all() as $doctor) {
-            $doctorCounts[$doctor->facilityId] = ($doctorCounts[$doctor->facilityId] ?? 0) + 1;
+        foreach ($this->allDoctors() as $doctor) {
+            $doctorCounts[$doctor->getFacilityId()] = ($doctorCounts[$doctor->getFacilityId()] ?? 0) + 1;
         }
 
         $this->render('back/facilities', [
-            'facilities' => Facility::adminSearch($search, $type),
+            'facilities' => $this->searchFacilities($search, $type),
             'doctorCounts' => $doctorCounts,
             'search' => $search,
             'type' => $type,
@@ -38,7 +38,7 @@ final class FacilityAdminController extends Controller
             $this->showForm(0, ['isDemo' => true], []);
             return;
         }
-        $facility = Facility::find($id);
+        $facility = $this->findFacility($id);
         if ($facility === null) {
             $this->flash('danger', 'This facility does not exist.');
             $this->redirect('admin-facilities');
@@ -51,12 +51,12 @@ final class FacilityAdminController extends Controller
     {
         $this->requirePost('admin-facilities');
         $id = (int)($_POST['id'] ?? 0);
-        if ($id !== 0 && Facility::find($id) === null) {
+        if ($id !== 0 && $this->findFacility($id) === null) {
             $this->flash('danger', 'This facility does not exist.');
             $this->redirect('admin-facilities');
         }
 
-        [$data, $errors] = Facility::validate($_POST);
+        [$data, $errors] = $this->validate($_POST);
         if ($errors !== []) {
             http_response_code(422);              // invalid form: show it again with the messages
             $this->showForm($id, $data, $errors);
@@ -64,10 +64,10 @@ final class FacilityAdminController extends Controller
         }
 
         if ($id === 0) {
-            Facility::create($data);
+            $this->insertFacility($data);
             $this->flash('success', 'Facility "' . $data['name'] . '" added.');
         } else {
-            Facility::update($id, $data);
+            $this->updateFacility($id, $data);
             $this->flash('success', 'Facility "' . $data['name'] . '" updated.');
         }
         $this->redirect('admin-facilities');
@@ -77,21 +77,21 @@ final class FacilityAdminController extends Controller
     public function delete(): void
     {
         $this->requirePost('admin-facilities');
-        $facility = Facility::find((int)($_POST['id'] ?? 0));
+        $facility = $this->findFacility((int)($_POST['id'] ?? 0));
         if ($facility === null) {
             $this->flash('danger', 'This facility does not exist.');
             $this->redirect('admin-facilities');
         }
 
-        $doctorCount = Doctor::countByFacility($facility->id);
+        $doctorCount = $this->countDoctors($facility->getId());
         if ($doctorCount > 0) {
-            $this->flash('danger', '"' . $facility->name . '" still has ' . $doctorCount
+            $this->flash('danger', '"' . $facility->getName() . '" still has ' . $doctorCount
                 . ' doctor(s). Move or delete them before deleting the facility.');
             $this->redirect('admin-facilities');
         }
 
-        Facility::delete($facility->id);
-        $this->flash('success', 'Facility "' . $facility->name . '" deleted.');
+        $this->deleteFacility($facility->getId());
+        $this->flash('success', 'Facility "' . $facility->getName() . '" deleted.');
         $this->redirect('admin-facilities');
     }
 
@@ -121,5 +121,139 @@ final class FacilityAdminController extends Controller
                 'centers' => $centers,
             ],
         ]);
+    }
+
+    /* ---------- Validation and SQL of the facilities ---------- */
+
+    /**
+     * Facilities for the admin table, optionally filtered by a search text and a type.
+     * @return list<Facility>
+     */
+    private function searchFacilities(string $text, string $type): array
+    {
+        $where = [];
+        $params = [];
+        if ($text !== '') {
+            // Same value under three names: real prepared statements do not allow reusing a name.
+            $like = '%' . addcslashes($text, '%_\\') . '%';
+            $where[] = '(name LIKE :t1 OR city LIKE :t2 OR governorate LIKE :t3)';
+            $params += ['t1' => $like, 't2' => $like, 't3' => $like];
+        }
+        if (isset(Facility::TYPES[$type])) {
+            $where[] = 'type = :type';
+            $params['type'] = $type;
+        }
+        $sql = 'SELECT * FROM facility' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY governorate, name';
+        $statement = $this->db()->prepare($sql);
+        $statement->execute($params);
+        return array_map([Facility::class, 'fromArray'], $statement->fetchAll());
+    }
+
+    /**
+     * Cleans and checks the fields of the facility form.
+     *
+     * @param array<string, mixed> $input usually $_POST
+     * @return array{0: array<string, mixed>, 1: array<string, string>} [clean data, errors by field]
+     */
+    private function validate(array $input): array
+    {
+        $data = [
+            'name' => trim((string)($input['name'] ?? '')),
+            'type' => (string)($input['type'] ?? ''),
+            'address' => trim((string)($input['address'] ?? '')),
+            'city' => trim((string)($input['city'] ?? '')),
+            'governorate' => (string)($input['governorate'] ?? ''),
+            'latitude' => str_replace(',', '.', trim((string)($input['latitude'] ?? ''))),
+            'longitude' => str_replace(',', '.', trim((string)($input['longitude'] ?? ''))),
+            'phone' => trim((string)($input['phone'] ?? '')),
+            'emergencyStatus' => !empty($input['emergencyStatus']),
+            'isDemo' => !empty($input['isDemo']),
+        ];
+        $errors = [];
+
+        if (text_length($data['name']) < 2 || text_length($data['name']) > 120) {
+            $errors['name'] = 'Enter a name (2 to 120 characters).';
+        }
+        if (!isset(Facility::TYPES[$data['type']])) {
+            $errors['type'] = 'Choose a facility type.';
+        }
+        if ($data['address'] === '' || text_length($data['address']) > 200) {
+            $errors['address'] = 'Enter an address (200 characters maximum).';
+        }
+        if ($data['city'] === '' || text_length($data['city']) > 80) {
+            $errors['city'] = 'Enter a city (80 characters maximum).';
+        }
+        // Tunisia only: the governorate must be one of the 24.
+        if (!Governorate::exists($data['governorate'])) {
+            $errors['governorate'] = 'Choose one of the 24 Tunisian governorates.';
+        }
+        // Tunisia only: the coordinates must be numbers located inside the country limits.
+        if (!is_numeric($data['latitude']) || !is_numeric($data['longitude'])) {
+            $errors['location'] = 'Enter the latitude and the longitude as numbers, or click on the map.';
+        } elseif (!Governorate::isInsideTunisia((float)$data['latitude'], (float)$data['longitude'])) {
+            $errors['location'] = sprintf(
+                'This point is outside Tunisia. Latitude must be between %.2f and %.2f, longitude between %.2f and %.2f.',
+                Governorate::LAT_MIN, Governorate::LAT_MAX, Governorate::LNG_MIN, Governorate::LNG_MAX
+            );
+        }
+        if ($data['phone'] !== '' && !is_tunisian_phone($data['phone'])) {
+            $errors['phone'] = 'Enter a Tunisian number: 8 digits, optionally starting with +216.';
+        }
+
+        return [$data, $errors];
+    }
+
+    /** Inserts a facility (data must come from validate()). Returns the new id. */
+    private function insertFacility(array $data): int
+    {
+        $statement = $this->db()->prepare(
+            'INSERT INTO facility (name, type, address, city, governorate, latitude, longitude, phone, emergency_status, is_demo)
+             VALUES (:name, :type, :address, :city, :governorate, :latitude, :longitude, :phone, :emergency_status, :is_demo)'
+        );
+        $statement->execute($this->toRow($data));
+        return (int)$this->db()->lastInsertId();
+    }
+
+    /** Updates a facility (data must come from validate()). */
+    private function updateFacility(int $id, array $data): void
+    {
+        $statement = $this->db()->prepare(
+            'UPDATE facility SET name = :name, type = :type, address = :address, city = :city, governorate = :governorate,
+                    latitude = :latitude, longitude = :longitude, phone = :phone,
+                    emergency_status = :emergency_status, is_demo = :is_demo
+             WHERE id = :id'
+        );
+        $statement->execute($this->toRow($data) + ['id' => $id]);
+    }
+
+    /** Deletes a facility. delete() checks first that it has no doctor (the database refuses otherwise). */
+    private function deleteFacility(int $id): void
+    {
+        $statement = $this->db()->prepare('DELETE FROM facility WHERE id = :id');
+        $statement->execute(['id' => $id]);
+    }
+
+    private function countDoctors(int $facilityId): int
+    {
+        $statement = $this->db()->prepare('SELECT COUNT(*) FROM doctor WHERE facility_id = :facility_id');
+        $statement->execute(['facility_id' => $facilityId]);
+        return (int)$statement->fetchColumn();
+    }
+
+    /** Converts validated data into the database columns. */
+    private function toRow(array $data): array
+    {
+        return [
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'address' => $data['address'],
+            'city' => $data['city'],
+            'governorate' => $data['governorate'],
+            'latitude' => round((float)$data['latitude'], 6),
+            'longitude' => round((float)$data['longitude'], 6),
+            'phone' => $data['phone'] !== '' ? $data['phone'] : null,
+            'emergency_status' => $data['emergencyStatus'] ? 1 : 0,
+            'is_demo' => $data['isDemo'] ? 1 : 0,
+        ];
     }
 }

@@ -9,7 +9,9 @@ ini_set('display_errors', '1');
  * It loads the classes, finds the route in app/routes.php and calls the controller method.
  */
 
-session_start();   // used by the Back Office for confirmation messages and form protection (CSRF)
+// Saha+ accounts (User module): shared secure session (also used by the Back Office for messages and CSRF) + role checks
+require_once __DIR__ . '/../shared/auth/guard.php';
+saha_session_start();
 
 require_once __DIR__ . '/ui-kit/helpers.php';          // base_url(), asset(), navActive()
 require_once __DIR__ . '/app/helpers.php';             // e(), text_length()
@@ -35,6 +37,11 @@ if (!isset($routes[$page])) {
     http_response_code(404);
     echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>Not found</title><body><main><h1>Page not found</h1><a href="index.php?page=assistant">Open assistant</a></main></body></html>';
     exit;
+}
+
+// Back Office pages are reserved to administrators; only the assistant itself stays public
+if (!in_array($page, ['assistant', 'assistant-ask', 'coming-soon'], true)) {
+    saha_require_role('admin');
 }
 
 [$class, $method] = $routes[$page];

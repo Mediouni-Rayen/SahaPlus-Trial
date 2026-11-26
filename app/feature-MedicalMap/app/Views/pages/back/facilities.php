@@ -33,22 +33,22 @@
         <tbody>
         <?php foreach ($facilities as $facility): ?>
           <tr>
-            <td><?= (int)$facility->id ?></td>
-            <td class="fw-semibold"><?= e($facility->name) ?>
-              <?php if ($facility->isDemo): ?><span class="sp-badge sp-badge--warn ms-1">Demo</span><?php endif; ?>
-              <div class="text-muted small fw-normal"><?= e($facility->address) ?><?= $facility->phone !== null ? ' · ' . e($facility->phone) : '' ?></div></td>
+            <td><?= (int)$facility->getId() ?></td>
+            <td class="fw-semibold"><?= e($facility->getName()) ?>
+              <?php if ($facility->isDemo()): ?><span class="sp-badge sp-badge--warn ms-1">Demo</span><?php endif; ?>
+              <div class="text-muted small fw-normal"><?= e($facility->getAddress()) ?><?= $facility->getPhone() !== null ? ' · ' . e($facility->getPhone()) : '' ?></div></td>
             <td><span class="sp-pill"><?= e($facility->typeLabel()) ?></span></td>
-            <td><?= e($facility->city) ?></td>
-            <td><?= e($facility->governorate) ?></td>
-            <td class="small text-nowrap"><?= e(number_format($facility->latitude, 4)) ?>, <?= e(number_format($facility->longitude, 4)) ?></td>
-            <td><?= $facility->emergencyStatus ? '<span class="sp-badge sp-badge--danger">24/7</span>' : '<span class="text-muted">—</span>' ?></td>
-            <td><?= (int)($doctorCounts[$facility->id] ?? 0) ?></td>
+            <td><?= e($facility->getCity()) ?></td>
+            <td><?= e($facility->getGovernorate()) ?></td>
+            <td class="small text-nowrap"><?= e(number_format($facility->getLatitude(), 4)) ?>, <?= e(number_format($facility->getLongitude(), 4)) ?></td>
+            <td><?= $facility->hasEmergency() ? '<span class="sp-badge sp-badge--danger">24/7</span>' : '<span class="text-muted">—</span>' ?></td>
+            <td><?= (int)($doctorCounts[$facility->getId()] ?? 0) ?></td>
             <td class="text-end text-nowrap">
-              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=admin-facility-form&id=' . $facility->id)) ?>">Edit</a>
+              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=admin-facility-form&id=' . $facility->getId())) ?>">Edit</a>
               <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=admin-facility-delete')) ?>"
-                    data-confirm="Delete the facility &quot;<?= e($facility->name) ?>&quot;?">
+                    data-confirm="Delete the facility &quot;<?= e($facility->getName()) ?>&quot;?">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                <input type="hidden" name="id" value="<?= (int)$facility->id ?>">
+                <input type="hidden" name="id" value="<?= (int)$facility->getId() ?>">
                 <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
               </form>
             </td>
