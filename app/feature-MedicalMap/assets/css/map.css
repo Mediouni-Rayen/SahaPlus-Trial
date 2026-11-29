@@ -54,3 +54,29 @@
 .medmap-doctor strong { display: block; }
 .medmap-doctor small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .medmap-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+
+/* ---------- Module navigation (tabs + account) ---------- */
+.medmap-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.medmap-nav__tabs { display: flex; flex-wrap: wrap; gap: .35rem; padding: .3rem; border: 1px solid var(--sage-300); border-radius: var(--radius-pill); background: #fffdf7; }
+.medmap-nav__tab { padding: .45rem 1rem; border-radius: var(--radius-pill); color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.medmap-nav__tab:hover { background: var(--sage-100); color: var(--ink); }
+.medmap-nav__tab.is-active { background: var(--forest-800); color: #fff; }
+.medmap-nav__account { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* ---------- "Near me" ---------- */
+.medmap-near { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-top: .9rem; border-top: 1px dashed var(--sage-300); }
+.medmap-near__radius { display: inline-flex; align-items: center; gap: .4rem; font-size: .875rem; font-weight: 600; }
+.medmap-near__radius .sp-select { width: auto; padding-top: .35rem; padding-bottom: .35rem; }
+
+/* ---------- Facility page, directory, proposals ---------- */
+.medmap-mini-map { height: 320px; border-radius: var(--radius-lg, 16px); z-index: 0; }
+.medmap-picker { height: 340px; border: 1px solid #b9cbae; border-radius: 11px; z-index: 0; }
+.medmap-picker.is-invalid { border-color: #c8453b; }
+.medmap-facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+.medmap-facts dt { color: var(--muted); font-weight: 600; }
+.medmap-facts dd { margin: 0; }
+.medmap-doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .75rem; }
+.medmap-doctor-card { display: flex; flex-direction: column; gap: .15rem; padding: .85rem 1rem; border: 1px solid var(--sage-300); border-radius: 14px; background: #fffdf7; }
+.medmap-doctor-card small { color: var(--muted); }
+.medmap-form-card .form-label { font-weight: 600; }
+.medmap-proposals td, .medmap-proposals th { vertical-align: middle; }

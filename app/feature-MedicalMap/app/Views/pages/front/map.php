@@ -5,10 +5,13 @@
 /** @var array<string, list<string>> $citiesByGovernorate */
 /** @var array $mapConfig                            content of config/map.php */
 /** @var string $dataUrl                             URL of the JSON endpoint */
+/** @var string $facilityUrl                         URL of a facility page, without the id */
+/** @var int $nearDefaultRadius  @var int $nearMaxRadius   "near me" radius (config/rules.php) */
 
 // Everything assets/js/map.js needs, passed once through a data attribute.
 $jsConfig = [
     'dataUrl' => $dataUrl,
+    'facilityUrl' => $facilityUrl,
     'bounds' => $mapConfig['bounds'],
     'defaultLayer' => $mapConfig['default'],
     'providers' => $mapConfig['providers'],
@@ -16,7 +19,7 @@ $jsConfig = [
     'cities' => $citiesByGovernorate,
 ];
 ?>
-<div class="container-fluid px-3 px-lg-5 py-4 py-lg-5 medmap">
+<div class="container-fluid px-3 px-lg-5 py-4 medmap">
   <header class="sp-page-header" data-sp-reveal>
     <div class="sp-page-header__copy">
       <p class="medmap-eyebrow">Tunisia · 24 governorates</p>
@@ -63,6 +66,21 @@ $jsConfig = [
             </label>
           <?php endforeach; ?>
         </fieldset>
+      </div>
+      <!-- "Near me": nearest facilities first (distance computed by MySQL with the Haversine formula) -->
+      <div class="medmap-near mt-3">
+        <button class="sp-button sp-button--primary" type="button" id="medmapNearBtn">📍 Near me</button>
+        <label class="medmap-near__radius">within
+          <select class="sp-select" name="radius" id="medmapRadius" aria-label="Search radius">
+            <?php foreach ([5, 10, 25, 50, 100, $nearMaxRadius] as $km): ?>
+              <option value="<?= (int)$km ?>" <?= $km === $nearDefaultRadius ? 'selected' : '' ?>><?= (int)$km ?> km</option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label class="medmap-type"><input type="checkbox" name="emergency" value="1"><span class="medmap-dot" style="background:#c8453b" aria-hidden="true"></span>Emergency service only</label>
+        <input type="hidden" name="lat" id="medmapLat"><input type="hidden" name="lng" id="medmapLng">
+        <button class="sp-button sp-button--soft" type="button" id="medmapNearClear" hidden>Clear my position</button>
+        <span class="small text-muted" id="medmapNearHint">Uses your location, or click on the map to choose a point.</span>
       </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
         <p class="medmap-count mb-0" id="medmapCount" role="status" aria-live="polite">Loading facilities…</p>
