@@ -1,23 +1,11 @@
 /*
- * Medical Map – Back Office script.
- *
- * 1. Asks for a confirmation before a delete form is sent.
- * 2. Facility form: a small map to choose the location by clicking.
- *
- * This only helps the administrator. The real checks are done again by PHP
- * (Facility::validate) and by the database, so they cannot be bypassed from the browser.
+ * Medical Map – "click to place" map of the facility forms (Back Office and Front Office).
+ * A click on the map fills the latitude and longitude fields; typing coordinates moves the marker.
+ * Only points inside Tunisia are accepted (PHP checks it again: Governorate::isInsideTunisia()).
  */
 (function () {
   'use strict';
 
-  /* 1. Confirmation before deleting: <form data-confirm="Question?"> */
-  document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-    form.addEventListener('submit', function (event) {
-      if (!window.confirm(form.dataset.confirm)) { event.preventDefault(); }
-    });
-  });
-
-  /* 2. Location picker of the facility form */
   var pickerElement = document.getElementById('locationPicker');
   if (!pickerElement || typeof L === 'undefined') { return; }
 
@@ -50,11 +38,12 @@
     return isNaN(latitude) || isNaN(longitude) ? null : [latitude, longitude];
   }
 
-  // Click on the map -> fill the fields.
+  // Click on the map -> fill the fields (and tell the validation script the fields changed).
   map.on('click', function (event) {
     if (!placeMarker(event.latlng.lat, event.latlng.lng, false)) { return; }
     latitudeInput.value = event.latlng.lat.toFixed(6);
     longitudeInput.value = event.latlng.lng.toFixed(6);
+    [latitudeInput, longitudeInput].forEach(function (input) { input.dispatchEvent(new Event('change')); });
   });
 
   // Typing in the fields -> move the marker.
