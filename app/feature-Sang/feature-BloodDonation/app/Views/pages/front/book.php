@@ -1,24 +1,5 @@
-<?php $title = 'Patient'; $role = 'patient'; ?>
-<div class="grid">
-<form id="elig" class="card"><h2>Vérifier mon éligibilité</h2>
-  <label>Âge <input type="number" name="age" min="1" required></label>
-  <label>Poids (kg) <input type="number" name="weight" min="1" required></label>
-  <label>Dernier don (optionnel) <input type="date" name="last"></label>
-  <label><input type="checkbox" name="healthy"> Je suis en bonne santé aujourd’hui</label>
-  <button>Vérifier</button><div id="eligRes"></div></form>
-
-<form method="post" action="<?= url('book') ?>" class="card"><h2>Réserver un don</h2>
-  <label><input type="checkbox" id="anon" name="anonymous" value="1"> Rester anonyme</label>
-  <label>Nom complet <input name="name" id="name" required></label>
-  <label>Coordonnées (téléphone ou e-mail) <input name="contact" id="contact" required></label>
-  <label>Centre <select name="facility_id"><?php foreach ($facilities as $f): ?><option value="<?= (int)$f['id'] ?>" <?= $sel == $f['id'] ? 'selected' : '' ?>><?= e($f['name']) ?> – <?= e($f['city']) ?></option><?php endforeach; ?></select></label>
-  <label>Groupe sanguin <select name="bloodType"><?php foreach (BloodStock::TYPES as $t): ?><option><?= e($t) ?></option><?php endforeach; ?></select></label>
-  <label>Date <input type="date" name="date" min="<?= date('Y-m-d') ?>" required></label>
-  <button>Réserver</button></form>
-</div>
-<h2>Mes rendez-vous</h2>
-<div class="scroll"><table><tr><th>Date</th><th>Centre</th><th>Groupe</th><th>Nom</th><th>Statut</th><th></th></tr>
-<?php foreach ($mine as $a): ?><tr><td><?= e($a['date']) ?></td><td><?= e($a['facility']) ?></td><td><?= e($a['bloodType']) ?></td>
-<td><?= $a['is_anonymous'] ? 'Anonyme' : e($a['name']) ?></td><td><?= e($a['status']) ?></td>
-<td><?php if (in_array($a['status'], ['pending', 'confirmed'])): ?><form method="post" action="<?= url('cancel') ?>"><input type="hidden" name="id" value="<?= (int)$a['id'] ?>"><button>Annuler</button></form><?php endif; ?></td></tr>
-<?php endforeach; if (!$mine) echo '<tr><td colspan="6">Aucun rendez-vous.</td></tr>'; ?></table></div>
+<?php $title='Réserver un don';$role='patient'; ?>
+<header class="page-heading"><span class="eyebrow">DEVENIR DONNEUR</span><h1>Organisez votre <em>don de sang.</em></h1><p>Choisissez un centre, un jour et un horaire. Votre demande sera confirmée par l’équipe du centre.</p></header>
+<div class="booking-grid"><form id="elig" class="panel"><div class="panel-heading"><span class="step-number">01</span><div><h2>Vérifier mon éligibilité</h2><p>Quelques questions avant de réserver.</p></div></div><label>Âge <input type="number" name="age" min="1" max="100" required></label><label>Poids (kg) <input type="number" name="weight" min="1" required></label><label>Date du dernier don <span class="optional">(facultatif)</span><input type="date" name="last"></label><label class="checkline"><input type="checkbox" name="healthy"> Je me sens en bonne santé aujourd’hui</label><button class="btn-outline" type="submit">Vérifier mon éligibilité</button><div id="eligRes" aria-live="polite"></div><p class="form-hint">Cette vérification est indicative et ne remplace pas l’entretien médical au centre.</p></form>
+<form method="post" action="<?=url('book')?>" class="panel booking-form"><?=csrf_field()?><div class="panel-heading"><span class="step-number">02</span><div><h2>Réserver un créneau</h2><p>Vos informations restent confidentielles.</p></div></div><label class="checkline"><input type="checkbox" id="anon" name="anonymous" value="1"> Je souhaite rester anonyme</label><div class="form-two"><label>Nom complet <input name="name" id="name" required autocomplete="name" maxlength="120"></label><label>Téléphone ou e-mail <input name="contact" id="contact" required maxlength="120"></label></div><label>Centre de collecte <select name="facility_id" required><?php foreach($facilities as $f):?><option value="<?=(int)$f['id']?>" <?=$sel==$f['id']?'selected':''?>><?=e($f['name'])?> — <?=e($f['city'])?></option><?php endforeach;?></select></label><div class="form-two"><label>Groupe sanguin <select name="bloodType"><?php foreach(BloodStock::TYPES as $t):?><option><?=e($t)?></option><?php endforeach;?></select></label><label>Date souhaitée <input type="date" name="date" min="<?=date('Y-m-d')?>" required></label></div><label>Créneau horaire <select name="time_slot" required><option value="">Choisir un horaire</option><?php foreach(['08:00-09:00','09:00-10:00','10:00-11:00','11:00-12:00','13:00-14:00','14:00-15:00'] as $s):?><option value="<?=e($s)?>"><?=e(str_replace('-', ' – ', $s))?></option><?php endforeach;?></select></label><button class="btn-primary full" type="submit">Envoyer ma demande <span>→</span></button></form></div>
+<section class="section-block appointments"><div class="section-heading"><div><span class="eyebrow">ESPACE PERSONNEL</span><h2>Mes rendez-vous</h2></div><a href="<?=url('track')?>" class="text-link">Suivre avec un code →</a></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Horaire</th><th>Centre</th><th>Groupe</th><th>Suivi</th><th>Statut</th><th></th></tr></thead><tbody><?php foreach($mine as $a):?><tr><td><?=e($a['date'])?></td><td><?=e($a['time_slot'])?></td><td><?=e($a['facility'])?></td><td><?=e($a['bloodType'])?></td><td><code><?=e($a['tracking_code'])?></code></td><td><span class="status-pill <?=e($a['status'])?>"><?=e(status_label($a['status']))?></span></td><td><?php if(in_array($a['status'],['pending','confirmed'],true)):?><form method="post" action="<?=url('cancel')?>"><?=csrf_field()?><input type="hidden" name="id" value="<?=(int)$a['id']?>"><button class="text-danger">Annuler</button></form><?php endif;?></td></tr><?php endforeach;if(!$mine):?><tr><td colspan="7" class="empty-cell">Aucun rendez-vous enregistré sur cette session.</td></tr><?php endif;?></tbody></table></div></section>
