@@ -1,3 +1,73 @@
-<section class="content-area" aria-labelledby="page-title"><div class="container-fluid"><div class="d-flex justify-content-between align-items-center mb-4"><div><h1 id="page-title" class="h3">Knowledge Base</h1><p class="text-muted mb-0">Educational entries used by the assistant prototype.</p></div><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#entryModal" type="button">Add entry</button></div><div class="card"><div class="card-body"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Topic</th><th>Summary</th><th>Source</th><th>Triage tier</th><th>Last updated</th><th>Actions</th></tr></thead><tbody><?php foreach ($entries as $entry): ?><tr><td><?= htmlspecialchars($entry->topic, ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($entry->summary, ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars($entry->source, ENT_QUOTES, 'UTF-8') ?></td><td><span class="triage-badge triage-badge--<?= htmlspecialchars($entry->tier, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($entry->tier === 'consult' ? 'Consult a professional' : ucfirst($entry->tier), ENT_QUOTES, 'UTF-8') ?></span></td><td><?= htmlspecialchars($entry->updated, ENT_QUOTES, 'UTF-8') ?></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary" type="button" data-edit-entry="<?= (int)$entry->id ?>" data-topic="<?= htmlspecialchars($entry->topic, ENT_QUOTES, 'UTF-8') ?>" data-summary="<?= htmlspecialchars($entry->summary, ENT_QUOTES, 'UTF-8') ?>" data-source="<?= htmlspecialchars($entry->source, ENT_QUOTES, 'UTF-8') ?>" data-tier="<?= htmlspecialchars($entry->tier, ENT_QUOTES, 'UTF-8') ?>">Edit</button> <button class="btn btn-sm btn-outline-danger" type="button" data-delete-entry="<?= (int)$entry->id ?>">Delete</button></td></tr><?php endforeach; ?></tbody></table></div></div></div></div></section>
-<div class="modal fade" id="entryModal" tabindex="-1" aria-labelledby="entryModalTitle" aria-hidden="true"><div class="modal-dialog"><form class="modal-content needs-validation" id="entryForm" novalidate><div class="modal-header"><h2 class="modal-title fs-5" id="entryModalTitle">Add knowledge entry</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><input type="hidden" id="entryId"><div class="mb-3"><label class="form-label" for="entryTopic">Topic</label><input class="form-control" id="entryTopic" required><div class="invalid-feedback">Enter a topic.</div></div><div class="mb-3"><label class="form-label" for="entrySummary">Summary</label><textarea class="form-control" id="entrySummary" rows="3" required></textarea><div class="invalid-feedback">Enter a summary.</div></div><div class="mb-3"><label class="form-label" for="entrySource">Source</label><select class="form-select" id="entrySource" required><?php foreach ($sources as $source): ?><option><?= htmlspecialchars($source->label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div><div><label class="form-label" for="entryTier">Triage tier</label><select class="form-select" id="entryTier"><option value="informational">Informational</option><option value="consult">Consult a professional</option><option value="urgent">Urgent</option></select></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save entry</button></div></form></div></div>
-<div class="modal fade" id="deleteEntryModal" tabindex="-1" aria-labelledby="deleteEntryTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="deleteEntryTitle">Delete entry?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">This removes the entry from the current demo table.</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger" type="button" id="confirmDeleteEntry">Delete</button></div></div></div></div>
+<?php
+/** @var list<KnowledgeEntry> $entries */
+/** @var string $search */
+/** @var string $tier */
+/** @var string $csrf */
+/** @var array{entries: int, indexed: int, chunks: int, model: string}|null $ragStatus */
+?>
+<section class="content-area" aria-labelledby="page-title"><div class="container-fluid">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 id="page-title" class="h3">Knowledge Base</h1><p class="text-muted mb-0">Educational entries used by the assistant. Each entry cites one or more trusted sources.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+      <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=knowledge-base-reindex')) ?>"
+            data-confirm="Rebuild the AI index of every entry? This calls the embedding API once per 16 chunks.">
+        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+        <button class="btn btn-outline-primary" type="submit">Rebuild index</button>
+      </form>
+      <a class="btn btn-primary" href="<?= e(base_url('index.php?page=knowledge-base-form')) ?>">Add entry</a>
+    </div>
+  </div>
+  <p class="small mb-3 <?= ($ragStatus === null || $ragStatus['indexed'] < $ragStatus['entries']) ? 'text-danger' : 'text-muted' ?>">
+    <?php if ($ragStatus === null): ?>
+      AI index: table <code>ai_knowledge_chunk</code> not found. Import <code>database/rag_migration.sql</code>, then click “Rebuild index”.
+    <?php else: ?>
+      AI index: <?= (int)$ragStatus['indexed'] ?> of <?= (int)$ragStatus['entries'] ?> entries indexed (<?= (int)$ragStatus['chunks'] ?> chunks, model <?= e($ragStatus['model']) ?>).
+      <?php if ($ragStatus['indexed'] < $ragStatus['entries']): ?>Entries that are not indexed cannot be used by the assistant: click “Rebuild index”.<?php endif; ?>
+    <?php endif; ?>
+  </p>
+  <div class="card"><div class="card-body">
+    <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="<?= e(base_url('index.php')) ?>">
+      <input type="hidden" name="page" value="knowledge-base">
+      <input class="form-control admin-search" type="search" name="q" value="<?= e($search) ?>" placeholder="Topic or summary…" aria-label="Search the knowledge base">
+      <select class="form-select admin-filter" name="tier" aria-label="Filter by triage tier">
+        <option value="">All tiers</option>
+        <?php foreach (TriageRule::TIER_LABELS as $code => $label): ?>
+          <option value="<?= e($code) ?>" <?= $tier === $code ? 'selected' : '' ?>><?= e($label) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <button class="btn btn-outline-primary" type="submit">Filter</button>
+      <?php if ($search !== '' || $tier !== ''): ?>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url('index.php?page=knowledge-base')) ?>">Reset</a>
+      <?php endif; ?>
+    </form>
+    <p class="text-muted small mb-2"><?= count($entries) ?> entr<?= count($entries) === 1 ? 'y' : 'ies' ?></p>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Topic</th><th>Summary</th><th>Sources</th><th>Triage tier</th><th>Last updated</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        <?php foreach ($entries as $entry): ?>
+          <tr>
+            <td class="fw-semibold"><?= e($entry->getTopic()) ?></td>
+            <td><?= e($entry->getSummary()) ?></td>
+            <td><?= e($entry->getSourceLabels()) ?></td>
+            <td><span class="triage-badge triage-badge--<?= e($entry->getTier()) ?>"><?= e(TriageRule::labelFor($entry->getTier())) ?></span></td>
+            <td class="text-nowrap"><?= e($entry->getUpdated()) ?></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=knowledge-base-form&id=' . (int)$entry->getId())) ?>">Edit</a>
+              <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=knowledge-base-delete')) ?>"
+                    data-confirm="Delete “<?= e($entry->getTopic()) ?>”?">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="id" value="<?= (int)$entry->getId() ?>">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if ($entries === []): ?>
+          <tr><td colspan="6" class="text-center text-muted py-4">No entry found.</td></tr>
+        <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+</div></section>

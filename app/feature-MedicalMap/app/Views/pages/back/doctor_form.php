@@ -53,8 +53,8 @@ $feedback = fn (string $field): string => isset($errors[$field]) ? '<div class="
         <select class="form-select<?= $invalid('facilityId') ?>" id="facilityId" name="facilityId" required>
           <option value="">Choose…</option>
           <?php foreach ($facilities as $facility): ?>
-            <option value="<?= (int)$facility->id ?>" <?= (int)($values['facilityId'] ?? 0) === $facility->id ? 'selected' : '' ?>>
-              <?= e($facility->name) ?> (<?= e($facility->governorate) ?>)
+            <option value="<?= (int)$facility->getId() ?>" <?= (int)($values['facilityId'] ?? 0) === $facility->getId() ? 'selected' : '' ?>>
+              <?= e($facility->getName()) ?> (<?= e($facility->getGovernorate()) ?>)
             </option>
           <?php endforeach; ?>
         </select>

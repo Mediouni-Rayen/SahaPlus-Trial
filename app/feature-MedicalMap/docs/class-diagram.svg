@@ -22,15 +22,16 @@
     </g>
     <line x1="40" y1="328" x2="370" y2="328" stroke="#0b3d2e" stroke-width="1"/>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21" text-decoration="underline">
-      <text x="52" y="348">+all(): Facility[]</text>
-      <text x="52" y="368">+find(id: int): ?Facility</text>
-      <text x="52" y="388">+search(filters: array): Facility[]</text>
-      <text x="52" y="408">+validate(input: array): array</text>
-      <text x="52" y="428">+create(data: array): int</text>
-      <text x="52" y="448">+update(id: int, data: array): void</text>
-      <text x="52" y="468">+delete(id: int): void</text>
+      <text x="52" y="348">+fromArray(row: array): Facility</text>
     </g>
-    <text x="52" y="488" font-family="Courier New, monospace" font-size="12" fill="#1b2a21">+doctors(): Doctor[]</text>
+    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
+      <text x="52" y="368">+getXxx() / +setXxx(value)</text>
+      <text x="52" y="388">   for every attribute</text>
+      <text x="52" y="408">+hasEmergency(): bool</text>
+      <text x="52" y="428">+isDemo(): bool</text>
+      <text x="52" y="448">+toFormData(): array</text>
+      <text x="52" y="468">+typeLabel(): string</text>
+    </g>
   </g>
 
   <!-- ===== Doctor ===== -->
@@ -49,13 +50,13 @@
     </g>
     <line x1="840" y1="248" x2="1170" y2="248" stroke="#0b3d2e" stroke-width="1"/>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21" text-decoration="underline">
-      <text x="852" y="268">+all(): Doctor[]</text>
-      <text x="852" y="288">+byFacility(facilityId: int): Doctor[]</text>
-      <text x="852" y="308">+find(id: int): ?Doctor</text>
-      <text x="852" y="328">+validate(input: array): array</text>
-      <text x="852" y="348">+create(data: array): int</text>
-      <text x="852" y="368">+update(id: int, data: array): void</text>
-      <text x="852" y="388">+delete(id: int): void</text>
+      <text x="852" y="268">+fromArray(row: array): Doctor</text>
+    </g>
+    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
+      <text x="852" y="288">+getXxx() / +setXxx(value)</text>
+      <text x="852" y="308">   for every attribute</text>
+      <text x="852" y="328">+toFormData(): array</text>
+      <text x="852" y="348">+fullName(): string</text>
     </g>
   </g>
 
@@ -90,7 +91,7 @@
       <text x="852" y="520">  a facility has zero or many doctors.</text>
       <text x="852" y="540">• isDemo marks fictional sample data, kept apart</text>
       <text x="852" y="556">  from verified real-world data.</text>
-      <text x="852" y="572">• Models read from MySQL through PDO.</text>
+      <text x="852" y="572">• Models hold data only; SQL (PDO) is in controllers.</text>
     </g>
   </g>
 

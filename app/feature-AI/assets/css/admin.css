@@ -38,3 +38,12 @@ body:has(.admin-sidebar) { color: var(--ink); font-family: var(--font-body); }
   .admin-topbar { padding: 0 .9rem; }
   .content-area { padding: 1rem .75rem; }
 }
+
+/* Back Office forms and filters (real HTML forms, validated by PHP) */
+.admin-form-narrow { max-width: 760px; }
+.admin-search { max-width: 320px; }
+.admin-filter { max-width: 240px; }
+.content-area .card-footer { border-color: #e2e4d7; padding: 1rem 1.25rem; }
+.content-area .keyword-chips form { margin: 0; }
+.content-area .keyword-chip { border: 0; border-radius: var(--radius-pill, 999px); padding: .3rem .7rem; cursor: pointer; }
+.content-area .keyword-chip:hover { filter: brightness(.95); }

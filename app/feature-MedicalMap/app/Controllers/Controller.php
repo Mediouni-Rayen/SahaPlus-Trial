@@ -59,6 +59,36 @@ abstract class Controller
         require __DIR__ . '/../Views/' . $this->layout . '.php';
     }
 
+    /* ---------- Database: the SQL lives in the controllers (Models only hold the data) ---------- */
+
+    /** The shared PDO connection (opened on first use). */
+    protected function db(): PDO
+    {
+        return Database::connection();
+    }
+
+    /** @return list<Facility> every facility, sorted by governorate then name */
+    protected function allFacilities(): array
+    {
+        $rows = $this->db()->query('SELECT * FROM facility ORDER BY governorate, name')->fetchAll();
+        return array_map([Facility::class, 'fromArray'], $rows);
+    }
+
+    protected function findFacility(int $id): ?Facility
+    {
+        $statement = $this->db()->prepare('SELECT * FROM facility WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : Facility::fromArray($row);
+    }
+
+    /** @return list<Doctor> every doctor, sorted by name */
+    protected function allDoctors(): array
+    {
+        $rows = $this->db()->query('SELECT * FROM doctor ORDER BY last_name, first_name')->fetchAll();
+        return array_map([Doctor::class, 'fromArray'], $rows);
+    }
+
     /* ---------- Helpers used by the Back Office controllers ---------- */
 
     /** Sends the browser to another page of the module and stops the script. */

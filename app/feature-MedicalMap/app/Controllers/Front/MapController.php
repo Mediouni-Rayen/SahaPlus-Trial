@@ -25,7 +25,7 @@ final class MapController extends Controller
             'specialties' => Doctor::SPECIALTIES,
             'types' => Facility::TYPES,
             'governorates' => $governorates,
-            'citiesByGovernorate' => Facility::citiesByGovernorate(),
+            'citiesByGovernorate' => $this->citiesByGovernorate(),
             'mapConfig' => require __DIR__ . '/../../../config/map.php',
             'dataUrl' => base_url('index.php?page=map-data'),
         ]);
@@ -48,46 +48,113 @@ final class MapController extends Controller
 
         // A place that is not one of the 24 governorates gives no result at all (Tunisia only).
         $knownPlace = $governorate === '' || Governorate::exists($governorate);
-        $facilities = $knownPlace ? Facility::search($filters) : [];
+        $facilities = $knownPlace ? $this->searchFacilities($filters) : [];
 
         // Group the doctors by facility: [facilityId => list of doctors]
         $doctorsByFacility = [];
-        foreach (Doctor::all() as $doctor) {
-            $doctorsByFacility[$doctor->facilityId][] = $doctor;
+        foreach ($this->allDoctors() as $doctor) {
+            $doctorsByFacility[$doctor->getFacilityId()][] = $doctor;
         }
 
         $result = [];
         foreach ($facilities as $facility) {
             $doctors = [];
-            foreach ($doctorsByFacility[$facility->id] ?? [] as $doctor) {
+            foreach ($doctorsByFacility[$facility->getId()] ?? [] as $doctor) {
                 $doctors[] = [
                     'name' => $doctor->fullName(),
-                    'specialty' => $doctor->specialty,
-                    'phone' => $doctor->phone,
-                    'email' => $doctor->email,
+                    'specialty' => $doctor->getSpecialty(),
+                    'phone' => $doctor->getPhone(),
+                    'email' => $doctor->getEmail(),
                     // true when this doctor is the reason the facility matches the specialty search
-                    'match' => $filters['specialty'] !== '' && mb_stripos($doctor->specialty, $filters['specialty']) !== false,
+                    'match' => $filters['specialty'] !== '' && mb_stripos($doctor->getSpecialty(), $filters['specialty']) !== false,
                 ];
             }
             $result[] = [
-                'id' => $facility->id,
-                'name' => $facility->name,
-                'type' => $facility->type,
+                'id' => $facility->getId(),
+                'name' => $facility->getName(),
+                'type' => $facility->getType(),
                 'typeLabel' => $facility->typeLabel(),
-                'address' => $facility->address,
-                'city' => $facility->city,
-                'governorate' => $facility->governorate,
-                'lat' => $facility->latitude,
-                'lng' => $facility->longitude,
-                'phone' => $facility->phone,
-                'emergency' => $facility->emergencyStatus,
-                'isDemo' => $facility->isDemo,
+                'address' => $facility->getAddress(),
+                'city' => $facility->getCity(),
+                'governorate' => $facility->getGovernorate(),
+                'lat' => $facility->getLatitude(),
+                'lng' => $facility->getLongitude(),
+                'phone' => $facility->getPhone(),
+                'emergency' => $facility->hasEmergency(),
+                'isDemo' => $facility->isDemo(),
                 'doctors' => $doctors,
             ];
         }
 
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['count' => count($result), 'facilities' => $result], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Facilities matching the visitor's filters. Every filter is optional and they combine (AND).
+     *
+     * @param array{specialty?: string, types?: list<string>, governorate?: string, city?: string} $filters
+     * @return list<Facility>
+     */
+    private function searchFacilities(array $filters): array
+    {
+        $sql = 'SELECT DISTINCT f.* FROM facility f';
+        $params = [];
+
+        // Specialty: keep only the facilities that have at least one doctor with this specialty.
+        $specialty = trim((string)($filters['specialty'] ?? ''));
+        if ($specialty !== '') {
+            $sql .= ' JOIN doctor d ON d.facility_id = f.id AND d.specialty LIKE :specialty';
+            $params['specialty'] = '%' . addcslashes($specialty, '%_\\') . '%';
+        }
+
+        // Tunisia only: even if a wrong row existed, it would never be returned.
+        $where = ['f.latitude BETWEEN :lat_min AND :lat_max', 'f.longitude BETWEEN :lng_min AND :lng_max'];
+        $params += [
+            'lat_min' => Governorate::LAT_MIN, 'lat_max' => Governorate::LAT_MAX,
+            'lng_min' => Governorate::LNG_MIN, 'lng_max' => Governorate::LNG_MAX,
+        ];
+
+        // Facility types: only known types are accepted.
+        $types = array_values(array_intersect((array)($filters['types'] ?? []), array_keys(Facility::TYPES)));
+        if ($types !== []) {
+            $placeholders = [];
+            foreach ($types as $index => $type) {
+                $placeholders[] = ':type' . $index;
+                $params['type' . $index] = $type;
+            }
+            $where[] = 'f.type IN (' . implode(', ', $placeholders) . ')';
+        }
+
+        $governorate = (string)($filters['governorate'] ?? '');
+        if ($governorate !== '') {
+            $where[] = 'f.governorate = :governorate';
+            $params['governorate'] = $governorate;
+        }
+
+        $city = trim((string)($filters['city'] ?? ''));
+        if ($city !== '') {
+            $where[] = 'f.city = :city';
+            $params['city'] = $city;
+        }
+
+        $sql .= ' WHERE ' . implode(' AND ', $where) . ' ORDER BY f.governorate, f.name';
+        $statement = $this->db()->prepare($sql);
+        $statement->execute($params);
+        return array_map([Facility::class, 'fromArray'], $statement->fetchAll());
+    }
+
+    /** @return array<string, list<string>> governorate => cities that have at least one facility */
+    private function citiesByGovernorate(): array
+    {
+        $rows = $this->db()
+            ->query('SELECT DISTINCT governorate, city FROM facility ORDER BY governorate, city')
+            ->fetchAll();
+        $cities = [];
+        foreach ($rows as $row) {
+            $cities[(string)$row['governorate']][] = (string)$row['city'];
+        }
+        return $cities;
     }
 
     /**

@@ -1,13 +1,25 @@
 <?php
 declare(strict_types=1);
 
+/** A trusted source of health information (table `ai_source`). */
 final class Source
 {
-    public function __construct(public string $label, public string $url = '#') {}
+    private ?int $id;
+    private string $label;
+    private string $url;
 
-    /** @return list<Source> */
-    public static function all(): array
+    public function __construct(?int $id = null, string $label = '', string $url = '#')
     {
-        return [new self('World Health Organization'), new self('Tunisian Ministry of Health'), new self('Mayo Clinic')];
+        $this->id = $id;
+        $this->label = $label;
+        $this->url = $url;
     }
+
+    public function getId(): ?int { return $this->id; }
+    public function getLabel(): string { return $this->label; }
+    public function getUrl(): string { return $this->url; }
+
+    public function setId(?int $id): void { $this->id = $id; }
+    public function setLabel(string $label): void { $this->label = $label; }
+    public function setUrl(string $url): void { $this->url = $url; }
 }
