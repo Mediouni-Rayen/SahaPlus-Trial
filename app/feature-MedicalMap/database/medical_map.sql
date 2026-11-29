@@ -3,6 +3,8 @@
 -- Import this file in phpMyAdmin (or: mysql -u root < medical_map.sql).
 -- It creates the database `saha_plus` if needed, then (re)creates the two
 -- tables of the module. Re-importing RESETS these two tables only.
+-- The Saha+ accounts (table `user`) belong to the User module: import
+-- app/feature-User/database/user.sql too (or run its install.php).
 --
 -- ALL ROWS BELOW ARE FICTIONAL DEMONSTRATION DATA (is_demo = 1).
 -- They are not real facilities or real doctors. Phone numbers are left
@@ -32,7 +34,20 @@ CREATE TABLE facility (
     phone            VARCHAR(20)  NULL,
     emergency_status TINYINT(1)   NOT NULL DEFAULT 0,
     is_demo          TINYINT(1)   NOT NULL DEFAULT 0,
+    -- Moderation (advanced business rule): a facility proposed by a user from the Front Office
+    -- is 'pending' until an administrator approves or rejects it. Only 'approved' rows are public.
+    status           ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
+    submitted_by     INT UNSIGNED NULL,          -- id of the Saha+ account (table `user`) that proposed it; NULL = added by an admin
+    rejection_reason VARCHAR(255) NULL,          -- filled by the administrator when the status is 'rejected'
+    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    KEY idx_facility_status (status),
+    KEY idx_facility_submitted_by (submitted_by),
+    -- Simple business rule: two facilities cannot have the same name in the same city.
+    UNIQUE KEY uq_facility_name_city (name, city),
+    -- Simple business rule: only hospitals and clinics can have an emergency service.
+    CONSTRAINT chk_facility_emergency CHECK (emergency_status = 0 OR type IN ('hospital', 'clinic')),
     -- Tunisia only: the point must be inside the bounding box of the country.
     CONSTRAINT chk_facility_in_tunisia CHECK (latitude BETWEEN 30.20 AND 37.60 AND longitude BETWEEN 7.50 AND 11.65),
     -- Tunisia only: the governorate must be one of the 24.
@@ -50,8 +65,18 @@ CREATE TABLE doctor (
     phone       VARCHAR(20)  NULL,
     email       VARCHAR(120) NULL,
     facility_id INT UNSIGNED NOT NULL,          -- NOT NULL: a doctor belongs to exactly one facility
+    status           ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
+    submitted_by     INT UNSIGNED NULL,
+    rejection_reason VARCHAR(255) NULL,
+    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_doctor_specialty (specialty),
+    KEY idx_doctor_status (status),
+    -- Simple business rule: an e-mail address identifies one doctor only (NULL = no e-mail, allowed many times).
+    UNIQUE KEY uq_doctor_email (email),
+    -- Simple business rule: the same doctor cannot be registered twice in the same facility.
+    UNIQUE KEY uq_doctor_name_facility (first_name, last_name, facility_id),
     -- RESTRICT: a facility that still has doctors cannot be deleted by mistake.
     CONSTRAINT fk_doctor_facility FOREIGN KEY (facility_id) REFERENCES facility (id)
         ON UPDATE CASCADE ON DELETE RESTRICT
@@ -144,3 +169,15 @@ INSERT INTO doctor (first_name, last_name, specialty, phone, email, facility_id)
 ('Rania',    'Demo-38', 'Dermatology',      NULL, 'demo.doctor38@example.com', 31),
 ('Slim',     'Demo-39', 'Orthopedics',      NULL, 'demo.doctor39@example.com', 32),
 ('Ghada',    'Demo-40', 'Ophthalmology',    NULL, 'demo.doctor40@example.com', 32);
+
+-- ---------------------------------------------------------------------
+-- Demonstration proposals made from the Front Office by the demo patient
+-- account (user id 3 = patient@sahaplus.test in feature-User/database/user.sql).
+-- They show the moderation workflow in the Back Office.
+-- ---------------------------------------------------------------------
+INSERT INTO facility (id, name, type, address, city, governorate, latitude, longitude, phone, emergency_status, is_demo, status, submitted_by, rejection_reason) VALUES
+(37, 'Demo Clinic – Monastir (proposal)', 'clinic',   'Demo address 37', 'Monastir', 'Monastir', 35.771500, 10.826500, NULL, 0, 1, 'pending',  3, NULL),
+(38, 'Demo Clinic – Kairouan (proposal)', 'clinic',   'Demo address 38', 'Kairouan', 'Kairouan', 35.690000, 10.110000, NULL, 0, 1, 'rejected', 3, 'The address is incomplete: please add the street name.');
+
+INSERT INTO doctor (first_name, last_name, specialty, phone, email, facility_id, status, submitted_by) VALUES
+('Leila', 'Demo-41', 'Dermatology', NULL, 'demo.doctor41@example.com', 1, 'pending', 3);

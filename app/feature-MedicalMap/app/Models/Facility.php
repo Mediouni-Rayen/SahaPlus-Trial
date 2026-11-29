@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 /**
  * A healthcare facility located in Tunisia (table `facility`).
- * Relationship: one Facility has 0..* Doctors.
+ * Relationship: one Facility has 0..* Doctors (doctor.facility_id -> facility.id).
  *
  * Model = the data only (workshop MVC): private attributes, getters/setters, fromArray(). No SQL here.
- * The queries are in the controllers (Controller.php, FacilityAdminController, MapController).
+ * The queries are in the controllers (trait FacilityQueries).
  */
 final class Facility
 {
@@ -16,6 +16,9 @@ final class Facility
         'clinic' => 'Clinic',
         'donation_center' => 'Donation center',
     ];
+
+    /** Simple business rule: only these types can have an emergency service. */
+    public const TYPES_WITH_EMERGENCY = ['hospital', 'clinic'];
 
     public function __construct(
         private int $id,
@@ -28,7 +31,14 @@ final class Facility
         private float $longitude,
         private ?string $phone,
         private bool $emergencyStatus,   // true = has an emergency service
-        private bool $isDemo             // true = fictional sample data, not a real facility
+        private bool $isDemo,            // true = fictional sample data, not a real facility
+        private Status $status = Status::Approved,
+        private ?int $submittedBy = null,         // id of the user who proposed it (null = added by an admin)
+        private ?string $rejectionReason = null,
+        private string $createdAt = '',
+        // Values computed by the SQL query (they are not columns of the table):
+        private int $doctorCount = 0,             // COUNT(doctor.id) from a LEFT JOIN
+        private ?float $distanceKm = null         // distance to the visitor (Haversine formula), "near me" search
     ) {}
 
     /* ---------- Getters / setters (attributes are private) ---------- */
@@ -143,8 +153,64 @@ final class Facility
         $this->isDemo = $isDemo;
     }
 
+    public function getStatus(): Status
+    {
+        return $this->status;
+    }
 
-    /** Values of this facility in the shape expected by the form (same keys as validate()). */
+    public function setStatus(Status $status): void
+    {
+        $this->status = $status;
+    }
+
+    public function getSubmittedBy(): ?int
+    {
+        return $this->submittedBy;
+    }
+
+    public function setSubmittedBy(?int $submittedBy): void
+    {
+        $this->submittedBy = $submittedBy;
+    }
+
+    public function getRejectionReason(): ?string
+    {
+        return $this->rejectionReason;
+    }
+
+    public function setRejectionReason(?string $rejectionReason): void
+    {
+        $this->rejectionReason = $rejectionReason;
+    }
+
+    public function getCreatedAt(): string
+    {
+        return $this->createdAt;
+    }
+
+    public function getDoctorCount(): int
+    {
+        return $this->doctorCount;
+    }
+
+    public function getDistanceKm(): ?float
+    {
+        return $this->distanceKm;
+    }
+
+    /* ---------- Small helpers used by the views ---------- */
+
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->type] ?? $this->type;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === Status::Approved;
+    }
+
+    /** Values of this facility in the shape expected by the forms (same keys as validateFacility()). */
     public function toFormData(): array
     {
         return [
@@ -152,11 +218,6 @@ final class Facility
             'governorate' => $this->governorate, 'latitude' => (string)$this->latitude, 'longitude' => (string)$this->longitude,
             'phone' => (string)$this->phone, 'emergencyStatus' => $this->emergencyStatus, 'isDemo' => $this->isDemo,
         ];
-    }
-
-    public function typeLabel(): string
-    {
-        return self::TYPES[$this->type] ?? $this->type;
     }
 
     /** Converts one database row (snake_case columns) into a Facility object. */
@@ -173,7 +234,13 @@ final class Facility
             (float)$row['longitude'],
             $row['phone'] !== null ? (string)$row['phone'] : null,
             (bool)$row['emergency_status'],
-            (bool)$row['is_demo']
+            (bool)$row['is_demo'],
+            Status::tryFrom((string)($row['status'] ?? '')) ?? Status::Approved,
+            isset($row['submitted_by']) ? (int)$row['submitted_by'] : null,
+            isset($row['rejection_reason']) ? (string)$row['rejection_reason'] : null,
+            (string)($row['created_at'] ?? ''),
+            (int)($row['doctor_count'] ?? 0),
+            isset($row['distance_km']) ? (float)$row['distance_km'] : null
         );
     }
 }
