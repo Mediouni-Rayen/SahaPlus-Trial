@@ -1,7 +1,15 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+require_once __DIR__ . '/../shared/auth/guard.php';
+saha_session_start();
+
+// Keep security headers consistent with the Saha+ User module.
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
 
@@ -37,6 +45,14 @@ foreach ($controllers as $controller) {
 
 $routes = require __DIR__ . '/app/routes.php';
 $page = (string) ($_GET['page'] ?? 'dashboard');
+
+// Health information is private: every route requires an active Saha+ account.
+// Administrative routes are restricted to users with the admin role.
+if (str_starts_with($page, 'admin-')) {
+    saha_require_role('admin');
+} else {
+    saha_require_login();
+}
 
 
 if ($page === 'coming-soon') {
