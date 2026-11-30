@@ -118,7 +118,11 @@ final class RecordController extends Controller
         $statement = $this->db()->prepare(self::SELECT . ' WHERE r.patient_id = :id ORDER BY r.created_at DESC, r.id DESC');
         $statement->execute(['id' => $me['id']]);
         $this->title = 'My sessions';
-        $this->render('front/mine', ['tab' => 'mine', 'recordings' => array_map([Recording::class, 'fromArray'], $statement->fetchAll())]);
+        $this->render('front/mine', [
+            'tab' => 'mine',
+            'recordings' => array_map([Recording::class, 'fromArray'], $statement->fetchAll()),
+            'pageScripts' => ['assets/js/forms.js'],
+        ]);
     }
 
     /** One of my sessions, with the therapist's reply. */

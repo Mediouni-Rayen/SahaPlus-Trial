@@ -4,6 +4,12 @@
  * nothing leaves the computer until the patient presses "Send to therapist".
  * @var array<int, string> $therapists @var int $myCount @var int $maxSeconds @var int $maxBytes @var string $csrf
  */
+$promptIdeas = [
+    'How was my week?',
+    'Something weighing on me',
+    'A small win today',
+    'Preparing for my next session',
+];
 ?>
 <section class="ss-recorder" id="recorder"
          data-upload-url="<?= e(base_url('index.php?page=record-upload')) ?>"
@@ -25,20 +31,63 @@
     <!-- Step 1: choose mode -->
     <fieldset class="modes" id="modes">
       <legend class="visually-hidden">Recording mode</legend>
-      <label><input type="radio" name="mode" value="video" checked> 🎥 Video</label>
-      <label><input type="radio" name="mode" value="blur"> 🌫️ Blurred video</label>
-      <label><input type="radio" name="mode" value="voice"> 🎙️ Voice only</label>
+      <label class="ss-mode-card is-selected">
+        <input type="radio" name="mode" value="video" checked>
+        <span class="ss-mode-card__icon" aria-hidden="true">🎥</span>
+        <span class="ss-mode-card__copy">
+          <strong>Video</strong>
+          <small>Camera + live facial expressions</small>
+        </span>
+      </label>
+      <label class="ss-mode-card">
+        <input type="radio" name="mode" value="blur">
+        <span class="ss-mode-card__icon" aria-hidden="true">🌫️</span>
+        <span class="ss-mode-card__copy">
+          <strong>Blurred video</strong>
+          <small>Softens your face for privacy</small>
+        </span>
+      </label>
+      <label class="ss-mode-card">
+        <input type="radio" name="mode" value="voice">
+        <span class="ss-mode-card__icon" aria-hidden="true">🎙️</span>
+        <span class="ss-mode-card__copy">
+          <strong>Voice only</strong>
+          <small>Audio saved; camera stays local</small>
+        </span>
+      </label>
     </fieldset>
 
-    <label class="prompt-label" for="prompt">Prompt (optional)</label>
+    <div id="blurControls" class="ss-blur-control hidden">
+      <label for="blurRadius"><strong>Privacy blur strength</strong></label>
+      <input id="blurRadius" type="range" min="6" max="26" step="2" value="14">
+      <span id="blurLevel" class="ss-blur-control__badge">Medium (14px)</span>
+    </div>
+
+    <label class="prompt-label" for="prompt">Reflection prompt (optional)</label>
     <input id="prompt" class="sp-input mb-1" type="text" maxlength="200" placeholder="e.g. How was your week?" aria-describedby="prompt-error">
     <span class="field-error" id="prompt-error"></span>
+    <div class="ss-prompt-chips" aria-label="Prompt ideas">
+      <?php foreach ($promptIdeas as $idea): ?>
+        <button type="button" class="ss-chip" data-prompt-chip="<?= e($idea) ?>"><?= e($idea) ?></button>
+      <?php endforeach; ?>
+    </div>
 
     <!-- Camera stage -->
-    <div class="stage">
+    <div class="stage" id="stage">
+      <span class="ss-stage-badge">🔒 Analysed locally</span>
       <video id="video" autoplay muted playsinline></video>
       <canvas id="blurCanvas" class="hidden"></canvas>
-      <div id="voiceOverlay" class="hidden">🎙️ Voice-only mode<br><small>Camera is analysed locally, not shown or saved</small></div>
+      <div id="voiceOverlay" class="hidden">
+        <div class="ss-voice-ring" aria-hidden="true">🎙️</div>
+        <strong>Voice-only mode</strong>
+        <canvas id="voiceWave" width="340" height="54" aria-hidden="true"></canvas>
+        <small>Your voice is recorded; your camera is analysed locally and never saved.</small>
+      </div>
+      <div id="breathOverlay" class="ss-breath-overlay hidden" aria-live="polite">
+        <div id="breathCircle" class="ss-breath-circle">Inhale</div>
+        <p id="breathHint" class="mb-0">Breathe in slowly… (4s)</p>
+        <button type="button" id="breathCancelBtn" class="sp-button sp-button--soft">Skip</button>
+      </div>
       <div id="timer">00:00</div>
     </div>
 
@@ -47,6 +96,7 @@
     <div class="buttons">
       <button type="button" id="startBtn" class="sp-button sp-button--primary" disabled>● Start recording</button>
       <button type="button" id="stopBtn" class="sp-button ss-stop" disabled>■ Stop &amp; analyse</button>
+      <button type="button" id="breathBtn" class="sp-button sp-button--soft">🌬️ 12s calm breath</button>
     </div>
     <div class="progress"><div id="bar"></div></div>
     <small class="hint">Up to <?= intdiv($maxSeconds, 60) ?> min · stop whenever you want (stops automatically at <?= intdiv($maxSeconds, 60) ?>:00)</small>
@@ -66,7 +116,7 @@
     <h3 class="h5 mt-4">Expression breakdown</h3>
     <div id="bars"></div>
 
-    <h3 class="h5 mt-4">Mood over time</h3>
+    <h3 class="h5 mt-4">Mood over time <small class="text-muted">(click a slice to jump in playback)</small></h3>
     <div id="timeline" class="timeline"></div>
 
     <h3 class="h5 mt-4">Wellbeing indicators</h3>

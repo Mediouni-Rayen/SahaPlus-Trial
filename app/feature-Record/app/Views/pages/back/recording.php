@@ -31,6 +31,14 @@
       <form method="post" action="<?= e(base_url('index.php?page=admin-recording-reply')) ?>" novalidate data-reply-form>
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="id" value="<?= (int)$recording->getId() ?>">
+        <div class="ss-reply-starters" aria-label="Quick reply templates">
+          <button type="button" class="ss-reply-starter"
+                  data-reply-template="Thank you for opening up and sharing this session. I listened carefully to everything you expressed.">Thank you for sharing</button>
+          <button type="button" class="ss-reply-starter"
+                  data-reply-template="While we prepare for our next check-in, try a slow 4-4-4 breathing pause whenever things feel heavy.">Grounding exercise</button>
+          <button type="button" class="ss-reply-starter"
+                  data-reply-template="I would like us to talk through this together in a live follow-up session soon. If you feel overwhelmed in the meantime, please reach out or call 190 (SAMU) in an emergency.">Follow-up check-in</button>
+        </div>
         <label class="form-label" for="note">Reply</label>
         <textarea class="form-control<?= isset($errors['note']) ? ' is-invalid' : '' ?>" id="note" name="note" rows="8"
                   data-min="<?= (int)$noteMin ?>" data-max="<?= (int)$noteMax ?>" aria-describedby="note-error note-count"
