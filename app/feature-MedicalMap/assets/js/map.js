@@ -23,6 +23,15 @@
   var detailsBody = document.getElementById('medmapDetailsBody');
   var citySelect = document.getElementById('filterCity');
   var governorateSelect = document.getElementById('filterGovernorate');
+  var nearButton = document.getElementById('medmapNearBtn');
+  var clearButton = document.getElementById('medmapNearClear');
+  var radiusSelect = document.getElementById('medmapRadius');
+  var latInput = document.getElementById('medmapLat');
+  var lngInput = document.getElementById('medmapLng');
+  var hint = document.getElementById('medmapNearHint');
+  var position = null;          // [lat, lng] of the visitor for "near me", or null
+  var positionMarker = null;
+  var picking = false;          // true = the next click on the map chooses the position
 
   var TYPE_LETTERS = { hospital: 'H', clinic: 'C', donation_center: 'D' };
 
@@ -106,6 +115,11 @@
       })
       .then(function (data) {
         if (thisRequest !== requestNumber) { return; }   // a newer search has started: ignore this answer
+        if (data.errors && data.errors.length) {          // e.g. a position outside Tunisia (checked by PHP)
+          showFacilities([]);
+          countElement.textContent = data.errors.join(' ');
+          return;
+        }
         showFacilities(data.facilities);
       })
       .catch(function () {
@@ -127,11 +141,13 @@
     var specialty = form.elements.specialty.value.trim();
 
     if (facilities.length === 0) {
-      countElement.textContent = 'No matching facility in Tunisia.';
+      var title = position ? 'No matching facility within ' + radiusSelect.value + ' km' : 'No matching facility in Tunisia';
+      countElement.textContent = title + '.';
       var empty = element('li', 'sp-empty');
       empty.append(
-        element('h3', 'h6', 'No matching facility in Tunisia'),
-        element('p', 'mb-0', specialty ? 'No registered doctor matches "' + specialty + '" with these filters.' : 'Try removing a filter.')
+        element('h3', 'h6', title),
+        element('p', 'mb-0', position ? 'Choose a bigger distance, or remove a filter.'
+          : (specialty ? 'No registered doctor matches "' + specialty + '" with these filters.' : 'Try removing a filter.'))
       );
       listElement.append(empty);
       map.fitBounds(tunisia);
@@ -139,7 +155,8 @@
     }
 
     countElement.textContent = facilities.length + (facilities.length === 1 ? ' facility' : ' facilities') + ' in Tunisia'
-      + (specialty ? ' with a doctor matching "' + specialty + '"' : '');
+      + (specialty ? ' with a doctor matching "' + specialty + '"' : '')
+      + (position ? ', nearest first (within ' + radiusSelect.value + ' km)' : '');
 
     var points = [];
     facilities.forEach(function (facility) {
@@ -162,7 +179,7 @@
       var name = element('span', 'medmap-item__name');
       name.append(element('span', 'medmap-dot medmap-dot--' + facility.type), document.createTextNode(facility.name));
       name.firstChild.style.background = 'var(--type-' + facility.type + ')';
-      var meta = facility.typeLabel + ' · ' + facility.city + ', ' + facility.governorate;
+      var meta = (facility.distance ? facility.distance + ' · ' : '') + facility.typeLabel + ' · ' + facility.city + ', ' + facility.governorate;
       if (specialty) { meta += ' · ' + matching + ' matching doctor' + (matching === 1 ? '' : 's'); }
       button.append(name, element('span', 'medmap-item__meta', meta));
       button.addEventListener('click', function () { selectFacility(facility.id, true); });
@@ -171,6 +188,7 @@
       listElement.append(item);
     });
 
+    if (position) { points.push(position); }
     map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 12 });
   }
 
@@ -203,11 +221,16 @@
     box.append(tags);
 
     var facts = element('dl');
-    [['Address', facility.address], ['City', facility.city], ['Governorate', facility.governorate],
-     ['Phone', facility.phone || 'Not available']].forEach(function (row) {
+    var rows = [['Address', facility.address], ['City', facility.city], ['Governorate', facility.governorate],
+      ['Phone', facility.phone || 'Not available']];
+    if (facility.distance) { rows.unshift(['Distance', facility.distance + ' from your position (straight line)']); }
+    rows.forEach(function (row) {
       facts.append(element('dt', '', row[0]), element('dd', '', row[1]));
     });
     box.append(facts);
+    var pageLink = element('a', 'sp-button sp-button--outline mb-3', 'Open the facility page →');
+    pageLink.href = config.facilityUrl + facility.id;
+    box.append(pageLink);
 
     box.append(element('h3', '', 'Doctors (' + facility.doctors.length + ')'));
     if (facility.doctors.length === 0) {
@@ -255,8 +278,59 @@
     typingTimer = setTimeout(loadFacilities, event.target.name === 'specialty' ? 300 : 0);
   });
   form.addEventListener('submit', function (event) { event.preventDefault(); loadFacilities(); });
-  form.addEventListener('reset', function () { setTimeout(function () { fillCities(); loadFacilities(); }, 0); });
+  form.addEventListener('reset', function () { setTimeout(function () { setPosition(null); fillCities(); loadFacilities(); }, 0); });
   document.getElementById('medmapBack').addEventListener('click', showResultsPanel);
+
+  /* ------------------------------------------------------------------
+   * "Near me": the visitor's position goes into the hidden fields lat / lng.
+   * PHP checks it is inside Tunisia and MySQL sorts the facilities by distance.
+   * ------------------------------------------------------------------ */
+  function setPosition(point) {
+    position = point;
+    latInput.value = point ? point[0].toFixed(6) : '';
+    lngInput.value = point ? point[1].toFixed(6) : '';
+    clearButton.hidden = !point;
+    if (positionMarker) { map.removeLayer(positionMarker); positionMarker = null; }
+    if (point) {
+      positionMarker = L.layerGroup([
+        L.circle(point, { radius: Number(radiusSelect.value) * 1000, color: '#1f4a35', weight: 1, fillOpacity: 0.06, interactive: false }),
+        L.circleMarker(point, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f7fb8', fillOpacity: 1 }).bindTooltip('Your position')
+      ]).addTo(map);
+    }
+    hint.textContent = point ? 'Showing the nearest facilities first.' : 'Uses your location, or click on the map to choose a point.';
+  }
+
+  nearButton.addEventListener('click', function () {
+    if (!navigator.geolocation) { pickingOnMap(); return; }
+    hint.textContent = 'Asking your browser for your position…';
+    navigator.geolocation.getCurrentPosition(function (result) {
+      var point = [result.coords.latitude, result.coords.longitude];
+      if (!tunisia.contains(point)) {
+        hint.textContent = 'Your position is outside Tunisia. Click on the map to choose a point in Tunisia.';
+        picking = true;
+        return;
+      }
+      setPosition(point);
+      loadFacilities();
+    }, pickingOnMap, { timeout: 8000 });
+  });
+
+  // No geolocation (refused or unavailable): the next click on the map chooses the position.
+  function pickingOnMap() {
+    picking = true;
+    hint.textContent = 'Location not available: click on the map to choose your position.';
+  }
+
+  map.on('click', function (event) {
+    if (!picking && !position) { return; }
+    if (!tunisia.contains(event.latlng)) { return; }
+    picking = false;
+    setPosition([event.latlng.lat, event.latlng.lng]);
+    loadFacilities();
+  });
+
+  clearButton.addEventListener('click', function () { setPosition(null); loadFacilities(); });
+  radiusSelect.addEventListener('change', function () { if (position) { setPosition(position); } });
 
   loadFacilities();
 })();

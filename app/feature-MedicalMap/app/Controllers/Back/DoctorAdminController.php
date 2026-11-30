@@ -1,35 +1,42 @@
 <?php
 declare(strict_types=1);
 
-/** Back Office: manage the doctors (list, add, edit, delete). */
+/** Back Office: manage the doctors (list, add, edit, delete) and moderate the users' proposals. */
 final class DoctorAdminController extends Controller
 {
+    use FacilityQueries;   // the doctor form needs the list of facilities
+    use DoctorQueries;
+
     protected string $page = 'admin-doctors';
     protected string $title = 'Doctors';
     protected array $stylesheets = ['assets/css/admin.css'];
-    protected array $scripts = ['assets/js/admin.js'];
 
-    /** List, with a search box and a specialty filter. */
+    /** List (doctor JOIN facility), with a search box and specialty / facility / governorate / status filters. */
     public function index(): void
     {
-        $search = trim((string)($_GET['q'] ?? ''));
-        $specialty = (string)($_GET['specialty'] ?? '');
-
+        $filters = [
+            'text' => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
+            'specialty' => (string)($_GET['specialty'] ?? ''),
+            'facilityId' => $this->idFrom($_GET, 'facility'),
+            'governorate' => (string)($_GET['governorate'] ?? ''),
+            'status' => (string)($_GET['status'] ?? ''),
+        ];
         $this->render('back/doctors', [
-            'doctors' => $this->searchDoctors($search, $specialty),
-            'facilitiesById' => $this->facilitiesById(),
+            'doctors' => $this->searchDoctors($filters),
+            'filters' => $filters,
             'specialties' => Doctor::SPECIALTIES,
-            'search' => $search,
-            'specialty' => $specialty,
+            'facilities' => $this->searchFacilities(),
+            'governorates' => Governorate::names(),
         ]);
     }
 
     /** Empty form (add) or form filled with an existing doctor (edit, ?id=). */
     public function form(): void
     {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = $this->idFrom($_GET);
         if ($id === 0) {
-            $this->showForm(0, [], []);
+            // "Add a doctor" from a facility row pre-selects that facility.
+            $this->showForm(0, ['facilityId' => $this->idFrom($_GET, 'facility')], [], null);
             return;
         }
         $doctor = $this->findDoctor($id);
@@ -37,29 +44,30 @@ final class DoctorAdminController extends Controller
             $this->flash('danger', 'This doctor does not exist.');
             $this->redirect('admin-doctors');
         }
-        $this->showForm($id, $doctor->toFormData(), []);
+        $this->showForm($id, $doctor->toFormData(), [], $doctor);
     }
 
     /** Receives the form: validates, then inserts or updates. */
     public function save(): void
     {
         $this->requirePost('admin-doctors');
-        $id = (int)($_POST['id'] ?? 0);
-        if ($id !== 0 && $this->findDoctor($id) === null) {
+        $id = $this->idFrom($_POST);
+        $existing = $id === 0 ? null : $this->findDoctor($id);
+        if ($id !== 0 && $existing === null) {
             $this->flash('danger', 'This doctor does not exist.');
             $this->redirect('admin-doctors');
         }
 
-        [$data, $errors] = $this->validate($_POST);
+        [$data, $errors] = $this->validateDoctor($_POST, $id);
         if ($errors !== []) {
             http_response_code(422);
-            $this->showForm($id, $data, $errors);
+            $this->showForm($id, $data, $errors, $existing);
             return;
         }
 
         $name = 'Dr. ' . $data['firstName'] . ' ' . $data['lastName'];
-        if ($id === 0) {
-            $this->insertDoctor($data);
+        if ($existing === null) {
+            $this->insertDoctor($data, Status::Approved, null);   // added by an administrator: approved at once
             $this->flash('success', $name . ' added.');
         } else {
             $this->updateDoctor($id, $data);
@@ -71,7 +79,7 @@ final class DoctorAdminController extends Controller
     public function delete(): void
     {
         $this->requirePost('admin-doctors');
-        $doctor = $this->findDoctor((int)($_POST['id'] ?? 0));
+        $doctor = $this->findDoctor($this->idFrom($_POST));
         if ($doctor === null) {
             $this->flash('danger', 'This doctor does not exist.');
             $this->redirect('admin-doctors');
@@ -81,142 +89,56 @@ final class DoctorAdminController extends Controller
         $this->redirect('admin-doctors');
     }
 
+    /** Moderation: a pending doctor becomes public (only if the facility is public too). */
+    public function approve(): void
+    {
+        $this->requirePost('admin-doctors');
+        $doctor = $this->findDoctor($this->idFrom($_POST));
+        if ($doctor === null || $doctor->getStatus() !== Status::Pending) {
+            $this->flash('danger', 'Only a doctor waiting for review can be approved.');
+            $this->redirect('admin-doctors', ['status' => 'pending']);
+        }
+        $facility = $this->findFacility($doctor->getFacilityId());
+        if ($facility === null || !$facility->isApproved()) {
+            $this->flash('danger', 'Approve the facility "' . ($facility?->getName() ?? '?') . '" first.');
+            $this->redirect('admin-doctors', ['status' => 'pending']);
+        }
+        $this->setDoctorStatus($doctor->getId(), Status::Approved);
+        $this->flash('success', $doctor->fullName() . ' approved: now visible on the map and in the directory.');
+        $this->redirect('admin-doctors', ['status' => 'pending']);
+    }
+
+    /** Moderation: a pending doctor is refused, with a reason shown to the author. */
+    public function reject(): void
+    {
+        $this->requirePost('admin-doctors');
+        $doctor = $this->findDoctor($this->idFrom($_POST));
+        if ($doctor === null || $doctor->getStatus() !== Status::Pending) {
+            $this->flash('danger', 'Only a doctor waiting for review can be rejected.');
+            $this->redirect('admin-doctors', ['status' => 'pending']);
+        }
+        $reason = trim((string)($_POST['reason'] ?? ''));
+        if (text_length($reason) < rule('rejection_reason_min') || text_length($reason) > rule('rejection_reason_max')) {
+            $this->flash('danger', sprintf('Explain the rejection to the author (%d to %d characters).',
+                rule('rejection_reason_min'), rule('rejection_reason_max')));
+            $this->redirect('admin-doctors', ['status' => 'pending']);
+        }
+        $this->setDoctorStatus($doctor->getId(), Status::Rejected, $reason);
+        $this->flash('success', $doctor->fullName() . ' rejected. The author can correct the proposal and send it again.');
+        $this->redirect('admin-doctors', ['status' => 'pending']);
+    }
+
     /** @param array<string, mixed> $values @param array<string, string> $errors */
-    private function showForm(int $id, array $values, array $errors): void
+    private function showForm(int $id, array $values, array $errors, ?Doctor $doctor): void
     {
         $this->title = $id === 0 ? 'Add doctor' : 'Edit doctor';
         $this->render('back/doctor_form', [
             'id' => $id,
             'values' => $values,
             'errors' => $errors,
+            'doctor' => $doctor,
             'specialties' => Doctor::SPECIALTIES,
-            'facilities' => $this->allFacilities(),
+            'facilities' => $this->searchFacilities(['status' => Status::Approved->value]),   // only approved facilities
         ]);
-    }
-
-    /** @return array<int, Facility> facilities indexed by id, to show where each doctor works */
-    private function facilitiesById(): array
-    {
-        $facilitiesById = [];
-        foreach ($this->allFacilities() as $facility) {
-            $facilitiesById[$facility->getId()] = $facility;
-        }
-        return $facilitiesById;
-    }
-
-    /* ---------- Validation and SQL of the doctors ---------- */
-
-    private function findDoctor(int $id): ?Doctor
-    {
-        $statement = $this->db()->prepare('SELECT * FROM doctor WHERE id = :id');
-        $statement->execute(['id' => $id]);
-        $row = $statement->fetch();
-        return $row === false ? null : Doctor::fromArray($row);
-    }
-
-    /**
-     * Doctors for the admin table, optionally filtered by a search text and a specialty.
-     * @return list<Doctor>
-     */
-    private function searchDoctors(string $text, string $specialty): array
-    {
-        $where = [];
-        $params = [];
-        if ($text !== '') {
-            $like = '%' . addcslashes($text, '%_\\') . '%';
-            $where[] = '(first_name LIKE :t1 OR last_name LIKE :t2 OR email LIKE :t3)';
-            $params += ['t1' => $like, 't2' => $like, 't3' => $like];
-        }
-        if (in_array($specialty, Doctor::SPECIALTIES, true)) {
-            $where[] = 'specialty = :specialty';
-            $params['specialty'] = $specialty;
-        }
-        $sql = 'SELECT * FROM doctor' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY last_name, first_name';
-        $statement = $this->db()->prepare($sql);
-        $statement->execute($params);
-        return array_map([Doctor::class, 'fromArray'], $statement->fetchAll());
-    }
-
-    /**
-     * Cleans and checks the fields of the doctor form.
-     *
-     * @param array<string, mixed> $input usually $_POST
-     * @return array{0: array<string, mixed>, 1: array<string, string>} [clean data, errors by field]
-     */
-    private function validate(array $input): array
-    {
-        $data = [
-            'firstName' => trim((string)($input['firstName'] ?? '')),
-            'lastName' => trim((string)($input['lastName'] ?? '')),
-            'specialty' => (string)($input['specialty'] ?? ''),
-            'phone' => trim((string)($input['phone'] ?? '')),
-            'email' => trim((string)($input['email'] ?? '')),
-            'facilityId' => (int)($input['facilityId'] ?? 0),
-        ];
-        $errors = [];
-        $namePattern = "/^[\p{L}\p{N} '.\-]{2,60}$/u";   // letters, digits, spaces, apostrophes, dots, hyphens
-
-        if (preg_match($namePattern, $data['firstName']) !== 1) {
-            $errors['firstName'] = 'Enter a first name (2 to 60 letters).';
-        }
-        if (preg_match($namePattern, $data['lastName']) !== 1) {
-            $errors['lastName'] = 'Enter a last name (2 to 60 letters).';
-        }
-        if (!in_array($data['specialty'], Doctor::SPECIALTIES, true)) {
-            $errors['specialty'] = 'Choose a specialty.';
-        }
-        if ($data['phone'] !== '' && !is_tunisian_phone($data['phone'])) {
-            $errors['phone'] = 'Enter a Tunisian number: 8 digits, optionally starting with +216.';
-        }
-        if ($data['email'] !== '' && (filter_var($data['email'], FILTER_VALIDATE_EMAIL) === false || text_length($data['email']) > 120)) {
-            $errors['email'] = 'Enter a valid e-mail address.';
-        }
-        // A doctor belongs to exactly one EXISTING facility.
-        if ($this->findFacility($data['facilityId']) === null) {
-            $errors['facilityId'] = 'Choose the facility where this doctor works.';
-        }
-
-        return [$data, $errors];
-    }
-
-    /** Inserts a doctor (data must come from validate()). Returns the new id. */
-    private function insertDoctor(array $data): int
-    {
-        $statement = $this->db()->prepare(
-            'INSERT INTO doctor (first_name, last_name, specialty, phone, email, facility_id)
-             VALUES (:first_name, :last_name, :specialty, :phone, :email, :facility_id)'
-        );
-        $statement->execute($this->toRow($data));
-        return (int)$this->db()->lastInsertId();
-    }
-
-    /** Updates a doctor (data must come from validate()). */
-    private function updateDoctor(int $id, array $data): void
-    {
-        $statement = $this->db()->prepare(
-            'UPDATE doctor SET first_name = :first_name, last_name = :last_name, specialty = :specialty,
-                    phone = :phone, email = :email, facility_id = :facility_id
-             WHERE id = :id'
-        );
-        $statement->execute($this->toRow($data) + ['id' => $id]);
-    }
-
-    private function deleteDoctor(int $id): void
-    {
-        $statement = $this->db()->prepare('DELETE FROM doctor WHERE id = :id');
-        $statement->execute(['id' => $id]);
-    }
-
-    /** Converts validated data into the database columns. */
-    private function toRow(array $data): array
-    {
-        return [
-            'first_name' => $data['firstName'],
-            'last_name' => $data['lastName'],
-            'specialty' => $data['specialty'],
-            'phone' => $data['phone'] !== '' ? $data['phone'] : null,
-            'email' => $data['email'] !== '' ? $data['email'] : null,
-            'facility_id' => $data['facilityId'],
-        ];
     }
 }

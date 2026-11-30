@@ -3,3 +3,16 @@
 .medmap-picker.is-invalid { border-color: #c8453b; }
 .medmap-form-narrow { max-width: 760px; }
 .content-area .card-footer { border-color: #e2e4d7; padding: 1rem 1.25rem; }
+
+/* Reject with a reason: the small form opens under the button */
+.medmap-reject { position: relative; vertical-align: top; }
+.medmap-reject > summary { list-style: none; }
+.medmap-reject > summary::-webkit-details-marker { display: none; }
+.medmap-reject__form { position: absolute; right: 0; z-index: 5; width: 280px; margin-top: .35rem; padding: .75rem;
+  background: #fff; border: 1px solid #e2e4d7; border-radius: 11px; box-shadow: 0 8px 24px rgba(31, 74, 53, .14); white-space: normal; }
+
+/* Dashboard: horizontal bars */
+.medmap-bar { display: grid; grid-template-columns: 9.5rem 1fr 2rem; align-items: center; gap: .6rem; margin-bottom: .45rem; font-size: .9rem; }
+.medmap-bar__track { height: .6rem; border-radius: 99px; background: #ecefe4; overflow: hidden; }
+.medmap-bar__fill { display: block; height: 100%; border-radius: 99px; background: #1f4a35; }
+.medmap-bar__value { text-align: right; font-weight: 600; }
