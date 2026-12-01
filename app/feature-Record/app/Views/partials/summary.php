@@ -32,17 +32,22 @@ $levelLabels = ['low' => 'Low', 'medium' => 'Moderate', 'high' => 'Elevated'];
   <?php foreach ($recording->getSortedExpressions() as $mood => $value): ?>
     <div class="bar-row">
       <span class="name"><?= e(Recording::MOODS[$mood] ?? '') ?> <?= e($mood) ?></span>
-      <div class="track"><div class="fill" style="width:<?= e(number_format($value * 100, 1, '.', '')) ?>%"></div></div>
+      <div class="track"><div class="fill fill--<?= e($mood) ?>" style="width:<?= e(number_format($value * 100, 1, '.', '')) ?>%"></div></div>
       <span class="pct"><?= e(number_format($value * 100, 1)) ?>%</span>
     </div>
   <?php endforeach; ?>
 <?php endif; ?>
 
 <?php if ($recording->getTimeline() !== []): ?>
-  <h3 class="h5 mt-4">Mood over time <small class="text-muted">(every 10 seconds)</small></h3>
-  <div class="timeline">
+  <h3 class="h5 mt-4">Mood over time <small class="text-muted">(click a slice to jump in playback)</small></h3>
+  <div class="timeline" data-seek-timeline>
     <?php foreach ($recording->getTimeline() as $i => $mood): ?>
-      <span class="timeline__slice" title="<?= e(intdiv($i * 10, 60) . ':' . str_pad((string)($i * 10 % 60), 2, '0', STR_PAD_LEFT) . ' – ' . ($mood ?? 'no face')) ?>"><?= e($mood !== null ? Recording::MOODS[$mood] : '·') ?></span>
+      <?php $sliceTime = intdiv($i * 10, 60) . ':' . str_pad((string)($i * 10 % 60), 2, '0', STR_PAD_LEFT); ?>
+      <button type="button" class="timeline__slice" data-seek="<?= (int)($i * 10) ?>"
+              title="<?= e($sliceTime . ' – ' . ($mood ?? 'no face')) ?>">
+        <span class="timeline__emoji"><?= e($mood !== null ? Recording::MOODS[$mood] : '·') ?></span>
+        <span class="timeline__time"><?= e($sliceTime) ?></span>
+      </button>
     <?php endforeach; ?>
   </div>
 <?php endif; ?>

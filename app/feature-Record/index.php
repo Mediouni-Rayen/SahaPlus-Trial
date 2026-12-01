@@ -51,12 +51,19 @@ require_once __DIR__ . '/../shared/auth/guard.php';
 saha_session_start();
 
 require_once __DIR__ . '/../shared/helpers.php';      // navActive(), e()
+require_once __DIR__ . '/app/Services/Schema.php';
+require_once __DIR__ . '/app/Services/SmsNotifier.php';
 require_once __DIR__ . '/config/database.php';        // Database::getConnexion()
 require_once __DIR__ . '/app/helpers.php';
 require_once __DIR__ . '/app/Models/Recording.php';
+require_once __DIR__ . '/app/Models/ReflectionPrompt.php';
+require_once __DIR__ . '/app/Models/SessionFollowUp.php';
+require_once __DIR__ . '/app/Models/SessionCheckin.php';
+require_once __DIR__ . '/app/Models/SmsNotification.php';
 require_once __DIR__ . '/app/Controllers/Controller.php';
 require_once __DIR__ . '/app/Controllers/Front/RecordController.php';
 require_once __DIR__ . '/app/Controllers/Back/ReviewController.php';
+require_once __DIR__ . '/app/Controllers/Back/CareAdminController.php';
 
 $routes = require __DIR__ . '/app/routes.php';
 $page = (string)(filter_input(INPUT_GET, 'page', FILTER_UNSAFE_RAW) ?: 'record');

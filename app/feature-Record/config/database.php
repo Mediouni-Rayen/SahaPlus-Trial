@@ -22,6 +22,9 @@ final class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,     // rows as ['column' => value]
                 PDO::ATTR_EMULATE_PREPARES => false,                  // real prepared statements
             ]);
+            if (class_exists('Schema')) {
+                Schema::ensure(self::$connexion);
+            }
         }
         return self::$connexion;
     }
