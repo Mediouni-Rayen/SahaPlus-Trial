@@ -28,6 +28,7 @@ final class Recording
     private int $id = 0;
     private int $patientId = 0;
     private ?int $therapistId = null;
+    private ?int $promptId = null;
     private string $mode = 'video';
     private ?string $prompt = null;
     private string $fileName = '';
@@ -45,11 +46,17 @@ final class Recording
     private string $status = 'sent';
     private ?string $therapistNote = null;
     private ?string $reviewedAt = null;
+    private ?string $updatedAt = null;
     private string $createdAt = '';
-    // read from the `user` table (JOIN), for display
+    // read from JOINed tables (`user`, `reflection_prompt`, `session_followup`, `session_checkin`)
     private string $patientName = '';
     private string $patientEmail = '';
     private ?string $therapistName = null;
+    private ?string $promptTitle = null;
+    private ?string $promptCategory = null;
+    private int $followupCount = 0;
+    private int $followupDoneCount = 0;
+    private int $checkinCount = 0;
 
     /* ---------- Getters / setters ---------- */
 
@@ -61,6 +68,9 @@ final class Recording
 
     public function getTherapistId(): ?int { return $this->therapistId; }
     public function setTherapistId(?int $therapistId): void { $this->therapistId = $therapistId; }
+
+    public function getPromptId(): ?int { return $this->promptId; }
+    public function setPromptId(?int $promptId): void { $this->promptId = $promptId; }
 
     public function getMode(): string { return $this->mode; }
     public function setMode(string $mode): void { $this->mode = $mode; }
@@ -111,6 +121,9 @@ final class Recording
     public function getReviewedAt(): ?string { return $this->reviewedAt; }
     public function setReviewedAt(?string $reviewedAt): void { $this->reviewedAt = $reviewedAt; }
 
+    public function getUpdatedAt(): ?string { return $this->updatedAt; }
+    public function setUpdatedAt(?string $updatedAt): void { $this->updatedAt = $updatedAt; }
+
     public function getCreatedAt(): string { return $this->createdAt; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
@@ -122,6 +135,26 @@ final class Recording
 
     public function getTherapistName(): ?string { return $this->therapistName; }
     public function setTherapistName(?string $therapistName): void { $this->therapistName = $therapistName; }
+
+    public function getPromptTitle(): ?string { return $this->promptTitle; }
+    public function setPromptTitle(?string $promptTitle): void { $this->promptTitle = $promptTitle; }
+
+    public function getPromptCategory(): ?string { return $this->promptCategory; }
+    public function setPromptCategory(?string $promptCategory): void { $this->promptCategory = $promptCategory; }
+
+    public function getFollowupCount(): int { return $this->followupCount; }
+    public function setFollowupCount(int $followupCount): void { $this->followupCount = $followupCount; }
+
+    public function getFollowupDoneCount(): int { return $this->followupDoneCount; }
+    public function setFollowupDoneCount(int $followupDoneCount): void { $this->followupDoneCount = $followupDoneCount; }
+
+    public function getCheckinCount(): int { return $this->checkinCount; }
+    public function setCheckinCount(int $checkinCount): void { $this->checkinCount = $checkinCount; }
+
+    public function getFollowupProgress(): int
+    {
+        return $this->followupCount > 0 ? (int)round(($this->followupDoneCount / $this->followupCount) * 100) : 0;
+    }
 
     /* ---------- Values computed from the attributes (for the views) ---------- */
 
@@ -184,6 +217,7 @@ final class Recording
         $r->setId((int)$row['id']);
         $r->setPatientId((int)$row['patient_id']);
         $r->setTherapistId($row['therapist_id'] !== null ? (int)$row['therapist_id'] : null);
+        $r->setPromptId(isset($row['prompt_id']) && $row['prompt_id'] !== null ? (int)$row['prompt_id'] : null);
         $r->setMode((string)$row['mode']);
         $r->setPrompt($row['prompt'] !== null ? (string)$row['prompt'] : null);
         $r->setFileName((string)$row['file_name']);
@@ -199,11 +233,17 @@ final class Recording
         $r->setStatus((string)$row['status']);
         $r->setTherapistNote($row['therapist_note'] !== null ? (string)$row['therapist_note'] : null);
         $r->setReviewedAt($row['reviewed_at'] !== null ? (string)$row['reviewed_at'] : null);
+        $r->setUpdatedAt(isset($row['updated_at']) && $row['updated_at'] !== null ? (string)$row['updated_at'] : null);
         $r->setCreatedAt((string)$row['created_at']);
         $r->setPatientName(trim((string)($row['patient_first_name'] ?? '') . ' ' . (string)($row['patient_last_name'] ?? '')));
         $r->setPatientEmail((string)($row['patient_email'] ?? ''));
         $therapist = trim((string)($row['therapist_first_name'] ?? '') . ' ' . (string)($row['therapist_last_name'] ?? ''));
         $r->setTherapistName($therapist !== '' ? $therapist : null);
+        $r->setPromptTitle(isset($row['prompt_title']) && $row['prompt_title'] !== null ? (string)$row['prompt_title'] : null);
+        $r->setPromptCategory(isset($row['prompt_category']) && $row['prompt_category'] !== null ? (string)$row['prompt_category'] : null);
+        $r->setFollowupCount((int)($row['followup_count'] ?? 0));
+        $r->setFollowupDoneCount((int)($row['followup_done_count'] ?? 0));
+        $r->setCheckinCount((int)($row['checkin_count'] ?? 0));
         return $r;
     }
 }

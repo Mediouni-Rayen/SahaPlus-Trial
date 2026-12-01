@@ -29,6 +29,8 @@ $scripts = [];   // the scripts of this module are printed at the end (after the
           <nav class="ss-subnav" aria-label="SafeSpace">
             <a class="<?= ($tab ?? '') === 'record' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=record')) ?>">New session</a>
             <a class="<?= ($tab ?? '') === 'mine' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-recordings')) ?>">My sessions</a>
+            <a class="<?= ($tab ?? '') === 'care' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-care')) ?>">Care &amp; Check-ins</a>
+            <a class="<?= ($tab ?? '') === 'prompts' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-prompts')) ?>">Guided prompts</a>
             <?php if ($canReview): ?><a href="<?= e(base_url('index.php?page=admin-recordings')) ?>">Review sessions ↗</a><?php endif; ?>
             <span class="ss-subnav__me">Logged in as <a href="<?= e(saha_user_url('profile')) ?>"><?= e(($me['first_name'] ?? '') . ' ' . ($me['last_name'] ?? '')) ?></a></span>
           </nav>

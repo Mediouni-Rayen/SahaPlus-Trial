@@ -107,12 +107,28 @@
   document.querySelectorAll("[data-prompt-chip]").forEach((chip) => {
     chip.addEventListener("click", () => {
       const promptInput = $("prompt");
+      const promptIdInput = $("prompt_id");
       promptInput.value = chip.dataset.promptChip || "";
+      if (promptIdInput) promptIdInput.value = chip.dataset.promptId || "";
+      if (chip.dataset.promptMode && !isRecording) {
+        const radio = document.querySelector(`input[name="mode"][value="${chip.dataset.promptMode}"]`);
+        if (radio) {
+          radio.checked = true;
+          radio.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
       showError("prompt", "");
       document.querySelectorAll("[data-prompt-chip]").forEach((c) => c.classList.toggle("is-active", c === chip));
       promptInput.focus();
     });
   });
+
+  if ($("prompt")) {
+    $("prompt").addEventListener("input", () => {
+      if ($("prompt_id")) $("prompt_id").value = "";
+      document.querySelectorAll("[data-prompt-chip]").forEach((c) => c.classList.remove("is-active"));
+    });
+  }
 
   function stopBreath() {
     breathTimers.forEach((t) => clearTimeout(t));
@@ -444,6 +460,7 @@
     fd.append("csrf", CSRF);
     fd.append("mode", recordedMode);
     fd.append("prompt", $("prompt").value.trim());
+    fd.append("prompt_id", $("prompt_id") ? $("prompt_id").value : "");
     fd.append("therapist_id", $("therapist_id").value);
     fd.append("consent", "1");
     fd.append("duration", String(durationSec));

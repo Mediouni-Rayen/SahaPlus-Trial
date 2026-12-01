@@ -8,7 +8,15 @@
 $sharedBack = __DIR__ . '/../../../shared/app/Views/partials/back';
 
 // Links of the admin sidebar: [ 'SECTION' => [ page key => label ] ]
-$adminMenu = ['SAFESPACE' => ['admin-recordings' => 'Sessions to review']];
+$adminMenu = [
+    'SAFESPACE' => [
+        'admin-recordings' => 'Sessions to review',
+        'admin-prompts' => 'Guided prompts',
+        'admin-followups' => 'Follow-up plans',
+        'admin-checkins' => 'Mood check-ins',
+        'admin-notifications' => 'SMS alerts',
+    ],
+];
 ?><!doctype html>
 <html lang="en">
 <head>

@@ -1,15 +1,18 @@
 <?php
 /**
- * The recorder (Marame's SafeSpace page). Recording and expression analysis happen in the browser (assets/js/record.js);
+ * The recorder (SafeSpace page). Recording and expression analysis happen in the browser (assets/js/record.js);
  * nothing leaves the computer until the patient presses "Send to therapist".
- * @var array<int, string> $therapists @var int $myCount @var int $maxSeconds @var int $maxBytes @var string $csrf
+ * @var array<int, string> $therapists @var list<ReflectionPrompt> $prompts
+ * @var int $myCount @var int $maxSeconds @var int $maxBytes @var string $csrf
  */
-$promptIdeas = [
-    'How was my week?',
-    'Something weighing on me',
-    'A small win today',
-    'Preparing for my next session',
-];
+$preselectedPromptId = (int)($_GET['prompt_id'] ?? 0);
+$preselectedPrompt = null;
+foreach ($prompts as $p) {
+    if ($p->getId() === $preselectedPromptId) {
+        $preselectedPrompt = $p;
+        break;
+    }
+}
 ?>
 <section class="ss-recorder" id="recorder"
          data-upload-url="<?= e(base_url('index.php?page=record-upload')) ?>"
@@ -63,12 +66,25 @@ $promptIdeas = [
       <span id="blurLevel" class="ss-blur-control__badge">Medium (14px)</span>
     </div>
 
-    <label class="prompt-label" for="prompt">Reflection prompt (optional)</label>
-    <input id="prompt" class="sp-input mb-1" type="text" maxlength="200" placeholder="e.g. How was your week?" aria-describedby="prompt-error">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <label class="prompt-label mb-0" for="prompt">Reflection prompt (optional)</label>
+      <a class="small text-decoration-underline" href="<?= e(base_url('index.php?page=my-prompts')) ?>">Browse &amp; create prompts</a>
+    </div>
+    <input type="hidden" id="prompt_id" value="<?= $preselectedPrompt !== null ? (int)$preselectedPrompt->getId() : '' ?>">
+    <input id="prompt" class="sp-input mt-1 mb-1" type="text" maxlength="200"
+           value="<?= e($preselectedPrompt !== null ? $preselectedPrompt->getQuestion() : '') ?>"
+           placeholder="e.g. How was your week?" aria-describedby="prompt-error">
     <span class="field-error" id="prompt-error"></span>
-    <div class="ss-prompt-chips" aria-label="Prompt ideas">
-      <?php foreach ($promptIdeas as $idea): ?>
-        <button type="button" class="ss-chip" data-prompt-chip="<?= e($idea) ?>"><?= e($idea) ?></button>
+    <div class="ss-prompt-chips" aria-label="Guided prompt ideas">
+      <?php foreach ($prompts as $idea): ?>
+        <button type="button"
+                class="ss-chip<?= $preselectedPrompt !== null && $preselectedPrompt->getId() === $idea->getId() ? ' is-active' : '' ?>"
+                data-prompt-chip="<?= e($idea->getQuestion()) ?>"
+                data-prompt-id="<?= (int)$idea->getId() ?>"
+                data-prompt-mode="<?= e($idea->getRecommendedMode()) ?>"
+                title="<?= e($idea->getCategoryLabel() . ' · ' . $idea->getModeLabel()) ?>">
+          <?= e($idea->getTitle()) ?>
+        </button>
       <?php endforeach; ?>
     </div>
 
