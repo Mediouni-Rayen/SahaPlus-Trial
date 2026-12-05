@@ -5,6 +5,9 @@ declare(strict_types=1);
  * @var list<SessionFollowUp> $followups
  * @var list<SessionCheckin> $checkins
  * @var list<SmsNotification> $smsLogs
+ * @var array<string, mixed> $insight
+ * @var array<string, mixed> $trend
+ * @var array<string, string> $aiDraft
  * @var ?SessionFollowUp $editFollowUp
  * @var array{note: string} $values @var array<string, string> $errors
  * @var int $noteMin @var int $noteMax @var bool $isAdmin @var string $csrf
@@ -129,6 +132,35 @@ declare(strict_types=1);
   </div>
 
   <div class="col-xl-5">
+    <section class="ss-ai-box mb-4<?= !empty($insight['show_emergency']) || ($trend['direction'] ?? '') === 'alert' ? ' is-alert' : '' ?>">
+      <div class="ss-ai-box__head">
+        <span>✨ AI Clinical Co-Pilot &amp; Trend</span>
+        <div>
+          <?php if (($insight['wellbeing_score'] ?? null) !== null): ?>
+            <span class="ss-tag-pill">Index: <?= (int)$insight['wellbeing_score'] ?>/100</span>
+          <?php endif; ?>
+          <span class="ss-tag-pill"><?= e((string)($trend['label'] ?? 'Baseline')) ?></span>
+        </div>
+      </div>
+      <p class="small mb-1"><strong>Session risk:</strong> <?= e((string)$insight['risk_label']) ?> · <strong>Rhythm:</strong> <?= e((string)$insight['stability_label']) ?></p>
+      <p class="small mb-2"><?= e((string)$trend['details']) ?>
+        <?php if (!empty($trend['top_triggers'])): ?>
+          <br><strong>Recurring triggers:</strong> <?= e(implode(', ', $trend['top_triggers'])) ?>
+        <?php endif; ?>
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success"
+                data-fill-ai-reply="<?= e((string)$aiDraft['reply_draft']) ?>">✨ Fill AI Reply Draft</button>
+        <button type="button" class="btn btn-sm btn-outline-primary"
+                data-fill-ai-followup
+                data-ai-title="<?= e((string)$aiDraft['followup_title']) ?>"
+                data-ai-category="<?= e((string)$aiDraft['followup_category']) ?>"
+                data-ai-priority="<?= e((string)$aiDraft['followup_priority']) ?>"
+                data-ai-due="<?= e((string)$aiDraft['followup_due_date']) ?>"
+                data-ai-instructions="<?= e((string)$aiDraft['followup_instructions']) ?>">✨ Suggest Care Action</button>
+      </div>
+    </section>
+
     <section class="sp-card mb-4"><div class="sp-card__body">
       <h2 class="h4"><?= $recording->isReviewed() ? 'Your reply' : 'Reply to the patient' ?></h2>
       <?php if ($recording->isReviewed()): ?>

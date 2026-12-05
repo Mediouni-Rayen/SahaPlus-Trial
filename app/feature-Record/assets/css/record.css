@@ -577,3 +577,42 @@ audio.ss-player, #playbackAudio { background: transparent; }
   .ss-report-body { background: #fff; padding: 0; }
   .ss-report-sheet { border: 0; box-shadow: none; padding: 0; }
 }
+
+/* ---------- AI Co-Pilot & In-App Alerts ---------- */
+.ss-nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  background: #c8453b;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ss-ai-box {
+  padding: 1rem 1.15rem;
+  border: 1.5px solid var(--sage-300, #b7cfa8);
+  border-radius: var(--radius-md, 16px);
+  background: linear-gradient(135deg, #edf4e7, var(--cream, #f6f1e7));
+}
+.ss-ai-box.is-alert {
+  border-color: #d96b62;
+  background: linear-gradient(135deg, #fff1ef, #fffaf8);
+}
+.ss-ai-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .5rem;
+  font-weight: 700;
+  color: var(--forest-900, #12301f);
+}
+.ss-alert-unread {
+  border-left: 4px solid var(--forest-800, #1f4a35);
+  background: #f9fcf6;
+}

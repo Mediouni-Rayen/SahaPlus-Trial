@@ -34,6 +34,47 @@ final class SmsNotifier
         return $this->dispatch($recordingId, (int)$row['id'], $phone, $eventType, $message);
     }
 
+    /**
+     * Intelligent overdue follow-up reminder: scans open overdue actions and notifies each patient
+     * at most once per day per recording so nobody gets spammed.
+     */
+    public function sendOverdueReminders(?int $therapistScopeId = null): int
+    {
+        $sql = "SELECT sf.id AS followup_id, sf.title, sf.due_date, sf.recording_id, r.patient_id
+                FROM session_followup sf
+                JOIN recording r ON r.id = sf.recording_id
+                WHERE sf.status != 'completed' AND sf.due_date < CURDATE()
+                  AND NOT EXISTS (
+                      SELECT 1 FROM sms_notification sn
+                      WHERE sn.recording_id = sf.recording_id
+                        AND sn.recipient_id = r.patient_id
+                        AND sn.event_type = 'followup_overdue'
+                        AND DATE(sn.created_at) = CURDATE()
+                  )";
+        $params = [];
+        if ($therapistScopeId !== null) {
+            $sql .= ' AND (r.therapist_id = :tid OR r.therapist_id IS NULL)';
+            $params['tid'] = $therapistScopeId;
+        }
+        $sql .= ' GROUP BY r.patient_id, sf.recording_id ORDER BY sf.due_date ASC LIMIT 50';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        $sent = 0;
+        foreach ($rows as $row) {
+            $this->notifyUser(
+                (int)$row['patient_id'],
+                'followup_overdue',
+                'Saha+ Reminder: Your care-plan action "' . $row['title'] . '" was due on ' . $row['due_date'] . '. Log in to update your progress.',
+                (int)$row['recording_id']
+            );
+            $sent++;
+        }
+        return $sent;
+    }
+
     private function dispatch(?int $recordingId, ?int $recipientId, ?string $phone, string $eventType, string $message): SmsNotification
     {
         $cleanMessage = mb_substr(trim($message), 0, 320);

@@ -5,6 +5,7 @@ declare(strict_types=1);
  * @var array{q: string, status: string, mood: string, sort: string} $filters
  * @var array<string, string> $sorts
  * @var int $totalMine
+ * @var array<string, mixed> $trend
  */
 $shown = count($recordings);
 $reviewed = count(array_filter($recordings, static fn (Recording $r): bool => $r->isReviewed()));
@@ -37,6 +38,26 @@ $doneTasks = array_sum(array_map(static fn (Recording $r): int => $r->getFollowu
     <div class="ss-mini-stat"><span>Reviewed replies</span><strong><?= (int)$reviewed ?></strong></div>
     <div class="ss-mini-stat"><span>Follow-ups done</span><strong><?= (int)$doneTasks ?>/<?= (int)$totalTasks ?></strong></div>
   </div>
+
+  <?php if (!empty($trend) && $totalMine > 0): ?>
+    <section class="ss-ai-box mb-4<?= ($trend['direction'] ?? '') === 'alert' ? ' is-alert' : '' ?>" data-sp-reveal>
+      <div class="ss-ai-box__head">
+        <span>✨ Smart Mood Trend Detector</span>
+        <div>
+          <span class="ss-tag-pill"><?= e((string)$trend['label']) ?></span>
+          <?php if (($trend['average_score'] ?? null) !== null): ?>
+            <span class="ss-tag-pill">Avg index: <?= (int)$trend['average_score'] ?>/100</span>
+          <?php endif; ?>
+        </div>
+      </div>
+      <h2 class="h6 mb-1"><?= e((string)$trend['headline']) ?></h2>
+      <p class="small mb-0"><?= e((string)$trend['details']) ?>
+        <?php if (!empty($trend['top_triggers'])): ?>
+          · Recurring triggers: <strong><?= e(implode(', ', $trend['top_triggers'])) ?></strong>
+        <?php endif; ?>
+      </p>
+    </section>
+  <?php endif; ?>
 
   <!-- Search, filter & sort bar -->
   <form class="sp-card mb-4" method="get" action="<?= e(base_url('index.php')) ?>" data-sp-reveal>

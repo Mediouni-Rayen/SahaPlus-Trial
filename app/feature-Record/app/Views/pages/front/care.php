@@ -5,6 +5,7 @@ declare(strict_types=1);
  * @var list<Recording> $recordings
  * @var list<SessionFollowUp> $followups
  * @var list<SessionCheckin> $checkins
+ * @var array<string, mixed> $trend
  * @var array{q: string, status: string, priority: string, sort: string} $filters
  * @var string $csrf
  */
@@ -35,6 +36,21 @@ $overdueCount = count(array_filter($followups, static fn (SessionFollowUp $f): b
     <div class="ss-mini-stat"><span>Overdue</span><strong><?= (int)$overdueCount ?></strong></div>
     <div class="ss-mini-stat"><span>Mood check-ins</span><strong><?= count($checkins) ?></strong></div>
   </div>
+
+  <?php if (!empty($trend)): ?>
+    <section class="ss-ai-box mb-4<?= ($trend['direction'] ?? '') === 'alert' ? ' is-alert' : '' ?>" data-sp-reveal>
+      <div class="ss-ai-box__head">
+        <span>✨ Care Plan &amp; Check-in Intelligence</span>
+        <span class="ss-tag-pill"><?= e((string)$trend['label']) ?></span>
+      </div>
+      <h2 class="h6 mb-1"><?= e((string)$trend['headline']) ?></h2>
+      <p class="small mb-0"><?= e((string)$trend['details']) ?>
+        <?php if (!empty($trend['top_triggers'])): ?>
+          · Most frequent triggers: <strong><?= e(implode(', ', $trend['top_triggers'])) ?></strong>
+        <?php endif; ?>
+      </p>
+    </section>
+  <?php endif; ?>
 
   <!-- Search & sort follow-ups -->
   <form class="sp-card mb-4" method="get" action="<?= e(base_url('index.php')) ?>" data-sp-reveal>

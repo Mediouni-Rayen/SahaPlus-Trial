@@ -11,6 +11,8 @@ final class SmsNotification
         'session_reviewed' => 'Therapist review ready',
         'followup_assigned' => 'High-priority follow-up',
         'checkin_urgent' => 'Low-mood check-in alert',
+        'trend_warning' => 'Mood trend deterioration alert',
+        'followup_overdue' => 'Overdue care plan reminder',
     ];
 
     public const CHANNELS = [
@@ -27,6 +29,7 @@ final class SmsNotification
     private string $message = '';
     private string $channelStatus = 'simulated_local';
     private ?string $providerNote = null;
+    private bool $isRead = false;
     private string $createdAt = '';
     private ?string $recipientName = null;
 
@@ -54,6 +57,9 @@ final class SmsNotification
     public function getProviderNote(): ?string { return $this->providerNote; }
     public function setProviderNote(?string $providerNote): void { $this->providerNote = $providerNote; }
 
+    public function isRead(): bool { return $this->isRead; }
+    public function setIsRead(bool $isRead): void { $this->isRead = $isRead; }
+
     public function getCreatedAt(): string { return $this->createdAt; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
@@ -74,6 +80,7 @@ final class SmsNotification
         $n->setMessage((string)$row['message']);
         $n->setChannelStatus((string)$row['channel_status']);
         $n->setProviderNote($row['provider_note'] !== null ? (string)$row['provider_note'] : null);
+        $n->setIsRead((bool)($row['is_read'] ?? false));
         $n->setCreatedAt((string)$row['created_at']);
         $name = trim((string)($row['recipient_first_name'] ?? '') . ' ' . (string)($row['recipient_last_name'] ?? ''));
         $n->setRecipientName($name !== '' ? $name : null);

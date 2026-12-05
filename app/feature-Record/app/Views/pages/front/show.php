@@ -6,6 +6,8 @@ declare(strict_types=1);
  * @var list<ReflectionPrompt> $prompts
  * @var list<SessionFollowUp> $followups
  * @var list<SessionCheckin> $checkins
+ * @var array<string, mixed> $insight
+ * @var array<string, mixed> $trend
  * @var ?SessionFollowUp $editFollowUp
  * @var ?SessionCheckin $editCheckin
  * @var string $csrf
@@ -154,6 +156,30 @@ $meId = (int)(saha_current_user()['id'] ?? 0);
   </div>
 
   <div class="col-lg-5">
+    <section class="ss-ai-box mb-4<?= !empty($insight['show_emergency']) ? ' is-alert' : '' ?>" data-sp-reveal>
+      <div class="ss-ai-box__head">
+        <span>✨ SafeSpace AI Co-Pilot</span>
+        <div>
+          <?php if (($insight['wellbeing_score'] ?? null) !== null): ?>
+            <span class="ss-tag-pill">Score: <?= (int)$insight['wellbeing_score'] ?>/100</span>
+          <?php endif; ?>
+          <span class="ss-tag-pill"><?= e((string)($insight['risk_label'] ?? 'Steady')) ?></span>
+        </div>
+      </div>
+      <h2 class="h6 mb-1"><?= e((string)$insight['copilot_headline']) ?></h2>
+      <p class="small mb-2"><?= e((string)$insight['copilot_message']) ?></p>
+      <p class="small mb-2"><strong>Suggested step:</strong> <?= e((string)$insight['copilot_exercise']) ?></p>
+      <div class="small text-muted">
+        Emotional rhythm: <strong><?= e((string)$insight['stability_label']) ?></strong>
+        <?php if (!empty($insight['reasons'])): ?>
+          · Signals: <?= e(implode(', ', $insight['reasons'])) ?>
+        <?php endif; ?>
+      </div>
+      <?php if (!empty($insight['show_emergency'])): ?>
+        <p class="small text-danger fw-semibold mt-2 mb-0">If you feel in immediate distress, call <strong>190 (SAMU)</strong> in Tunisia or reach someone nearby right now.</p>
+      <?php endif; ?>
+    </section>
+
     <section class="sp-card mb-4" data-sp-reveal><div class="sp-card__body">
       <h2 class="h4">Therapist's reply</h2>
       <?php if ($recording->isReviewed()): ?>

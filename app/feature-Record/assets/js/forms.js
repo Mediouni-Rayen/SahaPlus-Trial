@@ -133,4 +133,35 @@
       });
     });
   });
+
+  /* Back Office AI Co-Pilot buttons (CSP-safe event bindings) */
+  document.querySelectorAll("[data-fill-ai-reply]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var note = document.getElementById("note");
+      var draft = btn.getAttribute("data-fill-ai-reply") || "";
+      if (!note || !draft) return;
+      note.value = draft;
+      note.dispatchEvent(new Event("input", { bubbles: true }));
+      note.focus();
+    });
+  });
+
+  document.querySelectorAll("[data-fill-ai-followup]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var form = document.getElementById("adminFollowupForm");
+      if (!form) return;
+      var setVal = function (sel, val) {
+        var el = form.querySelector(sel);
+        if (el && val !== null) el.value = val;
+      };
+      setVal('[name="title"]', btn.getAttribute("data-ai-title"));
+      setVal('[name="category"]', btn.getAttribute("data-ai-category"));
+      setVal('[name="priority"]', btn.getAttribute("data-ai-priority"));
+      setVal('[name="due_date"]', btn.getAttribute("data-ai-due"));
+      setVal('[name="instructions"]', btn.getAttribute("data-ai-instructions"));
+      form.scrollIntoView({ behavior: "smooth", block: "center" });
+      var titleInput = form.querySelector('[name="title"]');
+      if (titleInput) titleInput.focus();
+    });
+  });
 })();

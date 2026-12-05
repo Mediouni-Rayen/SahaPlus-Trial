@@ -457,4 +457,21 @@ final class CareAdminController extends Controller
             'filters' => ['event' => $event, 'channel' => $channel],
         ]);
     }
+
+    public function sendOverdueSms(): void
+    {
+        $me = saha_require_permission('recordings.review');
+        $returnTo = (string)($_POST['return_to'] ?? 'notifications');
+        $target = $returnTo === 'followups' ? 'admin-followups' : 'admin-notifications';
+        $this->requirePost($target);
+
+        $scopeId = ($me['role'] ?? '') === 'admin' ? null : (int)$me['id'];
+        $sent = $this->sms()->sendOverdueReminders($scopeId);
+        if ($sent > 0) {
+            $this->flash('success', "Sent $sent overdue care-plan reminder SMS alert(s).");
+        } else {
+            $this->flash('success', 'No new overdue care-plan reminders needed today.');
+        }
+        $this->redirect($target);
+    }
 }

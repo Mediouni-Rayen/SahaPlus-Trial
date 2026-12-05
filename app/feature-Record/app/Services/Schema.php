@@ -103,10 +103,11 @@ final class Schema
                 recording_id    INT UNSIGNED NULL,
                 recipient_id    INT UNSIGNED NULL,
                 recipient_phone VARCHAR(25) NULL,
-                event_type      ENUM('attention_alert', 'session_reviewed', 'followup_assigned', 'checkin_urgent') NOT NULL,
+                event_type      ENUM('attention_alert', 'session_reviewed', 'followup_assigned', 'checkin_urgent', 'trend_warning', 'followup_overdue') NOT NULL,
                 message         VARCHAR(320) NOT NULL,
                 channel_status  ENUM('sent_twilio', 'simulated_local', 'failed') NOT NULL DEFAULT 'simulated_local',
                 provider_note   VARCHAR(255) NULL,
+                is_read         TINYINT(1) NOT NULL DEFAULT 0,
                 created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
                 KEY idx_sms_recording (recording_id, created_at),
@@ -115,6 +116,22 @@ final class Schema
                 CONSTRAINT fk_sms_recipient FOREIGN KEY (recipient_id) REFERENCES user (id) ON DELETE SET NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
+
+        $hasIsRead = (int)$pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sms_notification' AND COLUMN_NAME = 'is_read'"
+        )->fetchColumn();
+        if ($hasIsRead === 0) {
+            $pdo->exec('ALTER TABLE sms_notification ADD COLUMN is_read TINYINT(1) NOT NULL DEFAULT 0 AFTER provider_note');
+        }
+
+        $eventTypeCol = (string)$pdo->query(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sms_notification' AND COLUMN_NAME = 'event_type'"
+        )->fetchColumn();
+        if ($eventTypeCol !== '' && !str_contains($eventTypeCol, 'trend_warning')) {
+            $pdo->exec("ALTER TABLE sms_notification MODIFY COLUMN event_type ENUM('attention_alert', 'session_reviewed', 'followup_assigned', 'checkin_urgent', 'trend_warning', 'followup_overdue') NOT NULL");
+        }
 
         $promptCount = (int)$pdo->query('SELECT COUNT(*) FROM reflection_prompt')->fetchColumn();
         if ($promptCount === 0) {

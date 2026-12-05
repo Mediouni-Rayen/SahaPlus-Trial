@@ -53,6 +53,7 @@ saha_session_start();
 require_once __DIR__ . '/../shared/helpers.php';      // navActive(), e()
 require_once __DIR__ . '/app/Services/Schema.php';
 require_once __DIR__ . '/app/Services/SmsNotifier.php';
+require_once __DIR__ . '/app/Services/WellbeingInsight.php';
 require_once __DIR__ . '/config/database.php';        // Database::getConnexion()
 require_once __DIR__ . '/app/helpers.php';
 require_once __DIR__ . '/app/Models/Recording.php';
