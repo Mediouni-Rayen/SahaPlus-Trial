@@ -10,9 +10,18 @@ declare(strict_types=1);
  * @var string $csrf
  */
 ?>
-<div class="mb-4">
-  <h1 class="h3 mb-1">Follow-up care plans</h1>
-  <p class="text-secondary mb-0">Assign, update, and track therapeutic follow-up actions linked to patient sessions.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Follow-up care plans</h1>
+    <p class="text-secondary mb-0">Assign, update, and track therapeutic follow-up actions linked to patient sessions.</p>
+  </div>
+  <?php if ($stats['overdue_count'] > 0): ?>
+    <form method="post" action="<?= e(base_url('index.php?page=admin-send-overdue-sms')) ?>">
+      <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+      <input type="hidden" name="return_to" value="followups">
+      <button class="btn btn-outline-danger btn-sm" type="submit">📲 Send SMS reminders for <?= (int)$stats['overdue_count'] ?> overdue</button>
+    </form>
+  <?php endif; ?>
 </div>
 
 <div class="row g-3 mb-4">

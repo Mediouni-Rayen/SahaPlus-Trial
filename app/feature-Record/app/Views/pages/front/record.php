@@ -138,6 +138,16 @@ foreach ($prompts as $p) {
     <h3 class="h5 mt-4">Wellbeing indicators</h3>
     <ul id="indicators" class="indicators"></ul>
 
+    <div id="aiInsight" class="ss-ai-box hidden mt-4">
+      <div class="ss-ai-box__head">
+        <span>✨ Instant SafeSpace AI Co-Pilot</span>
+        <strong id="aiScoreBadge" class="ss-tag-pill"></strong>
+      </div>
+      <h4 id="aiHeadline" class="h6 mb-1"></h4>
+      <p id="aiMessage" class="small mb-2"></p>
+      <p id="aiExercise" class="small text-muted mb-0"></p>
+    </div>
+
     <h3 class="h5 mt-4">Your recording</h3>
     <video id="playback" controls playsinline></video>
     <audio id="playbackAudio" controls class="hidden"></audio>

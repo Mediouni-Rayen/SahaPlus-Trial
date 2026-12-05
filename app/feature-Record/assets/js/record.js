@@ -41,7 +41,7 @@
   let totalTicks = 0;          // number of detection attempts
   let startTime = 0, durationSec = 0, tickTimer = null, detectTimer = null, blurRaf = null;
   let waveRaf = null, audioCtx = null, breathTimers = [];
-  let busy = false, recordedBlob = null, recordedIsAudio = false, recordedMode = "video", lastUrl = null;
+  let busy = false, isRecording = false, recordedBlob = null, recordedIsAudio = false, recordedMode = "video", lastUrl = null;
   let analysis = null;         // what is sent to the server
 
   // ================== LOAD MODELS ==================
@@ -261,6 +261,7 @@
     recorder.start(1000);
 
     // UI
+    isRecording = true;
     startTime = Date.now();
     startBtn.disabled = true;
     stopBtn.disabled = false;
@@ -310,6 +311,7 @@
 
   function stopRecording() {
     if (!recorder || recorder.state === "inactive") return;
+    isRecording = false;
     clearInterval(tickTimer); clearInterval(detectTimer);
     if (blurRaf) cancelAnimationFrame(blurRaf);
     stopVoiceWave();
@@ -382,12 +384,20 @@
       .join("");
 
     // Not enough data
+    const aiBox = $("aiInsight");
     if (n < MIN_FRAMES || faceRatio < MIN_FACE_RATIO) {
       $("moodEmoji").textContent = "❓";
       $("moodName").textContent = "Not enough data";
       $("moodDetail").textContent = "Your face was visible in too few frames. Try again facing the camera in good lighting. You can still send the recording.";
       $("bars").innerHTML = "";
       $("indicators").innerHTML = "";
+      if (aiBox) {
+        aiBox.classList.remove("hidden", "is-alert");
+        $("aiScoreBadge").textContent = "Privacy / Voice mode";
+        $("aiHeadline").textContent = "Session ready to share";
+        $("aiMessage").textContent = "Not enough facial frames were captured for visual scoring (normal in voice-only mode).";
+        $("aiExercise").textContent = "After sending, add a quick 1–5 mood check-in so your therapist sees how you feel in your own words.";
+      }
       return;
     }
 
@@ -424,6 +434,32 @@
     if (indicators.some((i) => i.lvl === "high")) {
       $("indicators").innerHTML +=
         `<li><b>💚 Consider talking to someone.</b> Several indicators were elevated. Sharing this session with a therapist can help. This is not a diagnosis.</li>`;
+    }
+
+    // Live SafeSpace AI Co-Pilot preview (mirrors server WellbeingInsight::analyzeSession)
+    if (aiBox) {
+      const pos = (avg.happy || 0) * 1.0 + (avg.surprised || 0) * 0.35 + (avg.neutral || 0) * 0.45;
+      const neg = (avg.sad || 0) * 1.0 + (avg.fearful || 0) * 1.05 + (avg.angry || 0) * 0.9 + (avg.disgusted || 0) * 0.75;
+      const score = Math.max(5, Math.min(98, Math.round(62 + pos * 40 - neg * 58)));
+      const highRisk = indicators.some((i) => i.lvl === "high") || score < 42;
+      const tips = {
+        happy: ["Positive emotional balance detected", "Take a moment to note what helped you feel good today."],
+        sad: ["Gentle self-care suggested for low mood", "Step into fresh air for 5 minutes or share this with a therapist."],
+        fearful: ["Signs of tension or worry noticed", "Try the 12-second calm breathing pause or name 5 things around you."],
+        surprised: ["Signs of tension or alertness noticed", "Take 3 slow exhales to help your body settle."],
+        angry: ["Signs of frustration or tension noticed", "Step back for 5 minutes and release tension with slow breathing."],
+        disgusted: ["Signs of emotional discomfort noticed", "Take a short pause and jot down what triggered this feeling."],
+        neutral: ["Calm, steady baseline recorded", "Check in with your energy level too — quiet faces can still hide fatigue."],
+      };
+      const [h, tip] = highRisk
+        ? ["Elevated emotional strain detected — priority support recommended", "Try the 12-second calm breath now, and send this session for priority therapist review. In an emergency call 190 (SAMU)."]
+        : (tips[topName] || tips.neutral);
+      aiBox.classList.remove("hidden");
+      aiBox.classList.toggle("is-alert", highRisk);
+      $("aiScoreBadge").textContent = `Wellbeing index: ${score}/100`;
+      $("aiHeadline").textContent = h;
+      $("aiMessage").textContent = `Dominant signal: ${topName} (${(sorted[0][1] * 100).toFixed(0)}%).`;
+      $("aiExercise").textContent = `Suggested next step: ${tip}`;
     }
   }
 
@@ -491,9 +527,11 @@
 
   // ================== NEW SESSION ==================
   $("againBtn").addEventListener("click", () => {
+    isRecording = false;
     stopBreath();
     stopVoiceWave();
     $("results").classList.add("hidden");
+    if ($("aiInsight")) $("aiInsight").classList.add("hidden");
     $("modes").disabled = false;
     startBtn.disabled = false;
     if (breathBtn) breathBtn.disabled = false;

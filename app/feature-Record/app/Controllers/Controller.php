@@ -54,6 +54,7 @@ abstract class Controller
         $canReview = saha_can('recordings.review');
         $isAdmin = ($me['role'] ?? '') === 'admin';
         $csrf = $this->csrfToken();
+        $unreadAlertCount = $me !== null ? $this->unreadAlertCount((int)$me['id']) : 0;
 
         extract($data, EXTR_SKIP);
         ob_start();
@@ -182,6 +183,36 @@ abstract class Controller
         );
         $stmt->execute(['id' => $recordingId]);
         return array_map([SmsNotification::class, 'fromArray'], $stmt->fetchAll());
+    }
+
+    /** @return list<Recording> */
+    protected function recentRecordingsForPatient(int $patientId, int $limit = 5): array
+    {
+        $stmt = $this->db()->prepare(self::SELECT . ' WHERE r.patient_id = :pid ORDER BY r.created_at DESC, r.id DESC LIMIT ' . max(1, min(20, $limit)));
+        $stmt->execute(['pid' => $patientId]);
+        return array_map([Recording::class, 'fromArray'], $stmt->fetchAll());
+    }
+
+    /** @return list<SessionCheckin> */
+    protected function recentCheckinsForPatient(int $patientId, int $limit = 10): array
+    {
+        $stmt = $this->db()->prepare(self::SELECT_CHECKIN . ' WHERE sc.patient_id = :pid ORDER BY sc.created_at DESC, sc.id DESC LIMIT ' . max(1, min(50, $limit)));
+        $stmt->execute(['pid' => $patientId]);
+        return array_map([SessionCheckin::class, 'fromArray'], $stmt->fetchAll());
+    }
+
+    protected function unreadAlertCount(int $userId): int
+    {
+        if ($userId <= 0) {
+            return 0;
+        }
+        try {
+            $stmt = $this->db()->prepare('SELECT COUNT(*) FROM sms_notification WHERE recipient_id = :uid AND is_read = 0');
+            $stmt->execute(['uid' => $userId]);
+            return (int)$stmt->fetchColumn();
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     protected function deleteRecording(Recording $recording): void

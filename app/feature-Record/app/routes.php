@@ -19,6 +19,8 @@ return [
     'my-followup-delete' => [RecordController::class, 'followupDelete'],
     'my-checkin-save' => [RecordController::class, 'checkinSave'],
     'my-checkin-delete' => [RecordController::class, 'checkinDelete'],
+    'my-notifications' => [RecordController::class, 'notifications'],
+    'my-notifications-read' => [RecordController::class, 'notificationsRead'],
     'recording-file' => [RecordController::class, 'file'],
     'coming-soon' => [RecordController::class, 'comingSoon'],
 
@@ -39,4 +41,5 @@ return [
     'admin-checkin-flag' => [CareAdminController::class, 'checkinFlag'],
     'admin-checkin-delete' => [CareAdminController::class, 'checkinDelete'],
     'admin-notifications' => [CareAdminController::class, 'notifications'],
+    'admin-send-overdue-sms' => [CareAdminController::class, 'sendOverdueSms'],
 ];

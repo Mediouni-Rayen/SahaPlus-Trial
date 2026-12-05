@@ -90,12 +90,24 @@ final class ReviewController extends Controller
             $editFollowUp = null;
         }
 
+        $followups = $this->followUpsForRecording($recording->getId());
+        $checkins = $this->checkinsForRecording($recording->getId());
+        $insight = WellbeingInsight::analyzeSession($recording, $checkins, $followups);
+        $trend = WellbeingInsight::analyzePatientTrend(
+            $this->recentRecordingsForPatient($recording->getPatientId(), 5),
+            $this->recentCheckinsForPatient($recording->getPatientId(), 10)
+        );
+        $aiDraft = WellbeingInsight::buildTherapistDraft($recording, $checkins, $followups, $trend);
+
         $this->title = 'Session of ' . $recording->getPatientName();
         $this->render('back/recording', [
             'recording' => $recording,
-            'followups' => $this->followUpsForRecording($recording->getId()),
-            'checkins' => $this->checkinsForRecording($recording->getId()),
+            'followups' => $followups,
+            'checkins' => $checkins,
             'smsLogs' => $this->notificationsForRecording($recording->getId()),
+            'insight' => $insight,
+            'trend' => $trend,
+            'aiDraft' => $aiDraft,
             'editFollowUp' => $editFollowUp,
             'values' => $values + ['note' => (string)$recording->getTherapistNote()],
             'errors' => $errors,

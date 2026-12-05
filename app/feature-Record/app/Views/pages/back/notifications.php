@@ -5,11 +5,19 @@ declare(strict_types=1);
  * @var list<SmsNotification> $logs
  * @var array{total: int, sent_twilio: int, simulated_local: int, failed: int} $stats
  * @var array{event: string, channel: string} $filters
+ * @var string $csrf
  */
 ?>
-<div class="mb-4">
-  <h1 class="h3 mb-1">SMS alerts log</h1>
-  <p class="text-secondary mb-0">Audit log of automated SMS alerts sent via Twilio (or logged safely in simulation mode when offline).</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">SMS alerts log</h1>
+    <p class="text-secondary mb-0">Audit log of automated SMS alerts sent via Twilio (or logged safely in simulation mode when offline).</p>
+  </div>
+  <form method="post" action="<?= e(base_url('index.php?page=admin-send-overdue-sms')) ?>">
+    <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+    <input type="hidden" name="return_to" value="notifications">
+    <button class="btn btn-outline-primary btn-sm" type="submit">📲 Scan &amp; send overdue care reminders</button>
+  </form>
 </div>
 
 <div class="row g-3 mb-4">

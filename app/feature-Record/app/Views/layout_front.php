@@ -31,6 +31,9 @@ $scripts = [];   // the scripts of this module are printed at the end (after the
             <a class="<?= ($tab ?? '') === 'mine' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-recordings')) ?>">My sessions</a>
             <a class="<?= ($tab ?? '') === 'care' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-care')) ?>">Care &amp; Check-ins</a>
             <a class="<?= ($tab ?? '') === 'prompts' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-prompts')) ?>">Guided prompts</a>
+            <a class="<?= ($tab ?? '') === 'alerts' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php?page=my-notifications')) ?>">
+              🔔 Alerts<?php if (($unreadAlertCount ?? 0) > 0): ?> <span class="ss-nav-badge"><?= (int)$unreadAlertCount ?></span><?php endif; ?>
+            </a>
             <?php if ($canReview): ?><a href="<?= e(base_url('index.php?page=admin-recordings')) ?>">Review sessions ↗</a><?php endif; ?>
             <span class="ss-subnav__me">Logged in as <a href="<?= e(saha_user_url('profile')) ?>"><?= e(($me['first_name'] ?? '') . ' ' . ($me['last_name'] ?? '')) ?></a></span>
           </nav>

@@ -125,6 +125,21 @@ final class RecordController extends Controller
             );
         }
 
+        // Intelligent Business Rule: detect consecutive distress or declining mood trend across recent sessions.
+        $trend = WellbeingInsight::analyzePatientTrend(
+            $this->recentRecordingsForPatient((int)$me['id'], 5),
+            $this->recentCheckinsForPatient((int)$me['id'], 10)
+        );
+        if ($trend['should_alert'] && !$this->hasTrendAlertToday((int)$me['id'])) {
+            $patientLabel = trim(($me['first_name'] ?? '') . ' ' . ($me['last_name'] ?? ''));
+            $this->sms()->notifyTherapistOrPool(
+                $data['therapistId'],
+                'trend_warning',
+                "Saha+ Trend Alert: $patientLabel shows a {$trend['label']} ({$trend['attention_streak']} consecutive signals). Proactive check-in recommended.",
+                $id
+            );
+        }
+
         $to = $data['therapistId'] !== null ? $this->therapists()[$data['therapistId']] : 'the first available therapist';
         $this->flash('success', 'Your session was sent to ' . $to . '. You will see the reply here.');
         $this->json(['ok' => true, 'redirect' => base_url('index.php?page=my-recording&id=' . $id)]);
@@ -172,6 +187,11 @@ final class RecordController extends Controller
         $stmt->execute($params);
         $recordings = array_map([Recording::class, 'fromArray'], $stmt->fetchAll());
 
+        $trend = WellbeingInsight::analyzePatientTrend(
+            $this->recentRecordingsForPatient((int)$me['id'], 5),
+            $this->recentCheckinsForPatient((int)$me['id'], 10)
+        );
+
         $this->title = 'My sessions';
         $this->render('front/mine', [
             'tab' => 'mine',
@@ -179,6 +199,7 @@ final class RecordController extends Controller
             'filters' => $filters,
             'sorts' => self::SORTS,
             'totalMine' => $this->countMine((int)$me['id']),
+            'trend' => $trend,
             'pageScripts' => ['assets/js/forms.js'],
         ]);
     }
@@ -208,14 +229,24 @@ final class RecordController extends Controller
             $editCheckin = null;
         }
 
+        $followups = $this->followUpsForRecording($recording->getId());
+        $checkins = $this->checkinsForRecording($recording->getId());
+        $insight = WellbeingInsight::analyzeSession($recording, $checkins, $followups);
+        $trend = WellbeingInsight::analyzePatientTrend(
+            $this->recentRecordingsForPatient((int)$me['id'], 5),
+            $this->recentCheckinsForPatient((int)$me['id'], 10)
+        );
+
         $this->title = 'My session';
         $this->render('front/show', [
             'tab' => 'mine',
             'recording' => $recording,
             'therapists' => $this->therapists(),
             'prompts' => $this->activePrompts(),
-            'followups' => $this->followUpsForRecording($recording->getId()),
-            'checkins' => $this->checkinsForRecording($recording->getId()),
+            'followups' => $followups,
+            'checkins' => $checkins,
+            'insight' => $insight,
+            'trend' => $trend,
             'editFollowUp' => $editFollowUp,
             'editCheckin' => $editCheckin,
             'pageScripts' => ['assets/js/forms.js'],
@@ -483,12 +514,15 @@ final class RecordController extends Controller
         $cStmt->execute(['me' => $meId]);
         $checkins = array_map([SessionCheckin::class, 'fromArray'], $cStmt->fetchAll());
 
+        $trend = WellbeingInsight::analyzePatientTrend($myRecordings, $checkins);
+
         $this->title = 'Care & Check-ins';
         $this->render('front/care', [
             'tab' => 'care',
             'recordings' => $myRecordings,
             'followups' => $followups,
             'checkins' => $checkins,
+            'trend' => $trend,
             'filters' => $filters,
             'pageScripts' => ['assets/js/forms.js'],
         ]);
@@ -669,6 +703,19 @@ final class RecordController extends Controller
                     "Saha+ Check-in Alert: $patientName logged a low mood ({$data['mood_score']}/5) after session #{$recording->getId()}.",
                     $recording->getId()
                 );
+
+                $trend = WellbeingInsight::analyzePatientTrend(
+                    $this->recentRecordingsForPatient($meId, 5),
+                    $this->recentCheckinsForPatient($meId, 10)
+                );
+                if ($trend['should_alert'] && !$this->hasTrendAlertToday($meId)) {
+                    $this->sms()->notifyTherapistOrPool(
+                        $recording->getTherapistId(),
+                        'trend_warning',
+                        "Saha+ Trend Alert: $patientName has recurring low mood signals ({$trend['label']}). Priority check-in advised.",
+                        $recording->getId()
+                    );
+                }
             }
             $this->flash('success', 'Post-session mood check-in saved.');
         }
@@ -694,6 +741,42 @@ final class RecordController extends Controller
         $stmt->execute(['id' => $existing->getId(), 'me' => $meId]);
         $this->flash('success', 'Check-in deleted.');
         $this->redirect($fallbackPage);
+    }
+
+    /* ---------- Front Office: In-App Notifications & SMS Alert Inbox ---------- */
+
+    public function notifications(): void
+    {
+        $me = saha_require_login();
+        $meId = (int)$me['id'];
+
+        $stmt = $this->db()->prepare(
+            'SELECT s.*, u.first_name AS recipient_first_name, u.last_name AS recipient_last_name
+             FROM sms_notification s
+             LEFT JOIN user u ON u.id = s.recipient_id
+             WHERE s.recipient_id = :uid
+             ORDER BY s.is_read ASC, s.created_at DESC, s.id DESC
+             LIMIT 100'
+        );
+        $stmt->execute(['uid' => $meId]);
+        $alerts = array_map([SmsNotification::class, 'fromArray'], $stmt->fetchAll());
+
+        $this->title = 'My SafeSpace alerts';
+        $this->render('front/notifications', [
+            'tab' => 'alerts',
+            'alerts' => $alerts,
+            'pageScripts' => ['assets/js/forms.js'],
+        ]);
+    }
+
+    public function notificationsRead(): void
+    {
+        $me = saha_require_login();
+        $this->requirePost('my-notifications');
+        $stmt = $this->db()->prepare('UPDATE sms_notification SET is_read = 1 WHERE recipient_id = :uid AND is_read = 0');
+        $stmt->execute(['uid' => (int)$me['id']]);
+        $this->flash('success', 'All alerts marked as read.');
+        $this->redirect('my-notifications');
     }
 
     /** Sends the audio / video file, only to its patient, its therapist or an administrator. Supports seeking (Range). */
@@ -764,6 +847,17 @@ final class RecordController extends Controller
         $statement = $this->db()->prepare('SELECT COUNT(*) FROM recording WHERE patient_id = :id');
         $statement->execute(['id' => $patientId]);
         return (int)$statement->fetchColumn();
+    }
+
+    private function hasTrendAlertToday(int $patientId): bool
+    {
+        $stmt = $this->db()->prepare(
+            "SELECT COUNT(*) FROM sms_notification sn
+             JOIN recording r ON r.id = sn.recording_id
+             WHERE r.patient_id = :pid AND sn.event_type = 'trend_warning' AND DATE(sn.created_at) = CURDATE()"
+        );
+        $stmt->execute(['pid' => $patientId]);
+        return (int)$stmt->fetchColumn() > 0;
     }
 
     /** @return array{0: array<string, mixed>, 1: array<string, string>} */
