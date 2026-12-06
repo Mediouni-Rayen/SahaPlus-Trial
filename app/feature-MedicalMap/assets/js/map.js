@@ -6,7 +6,7 @@
  *    (index.php?page=map-data ...), which answers in JSON.
  * 3. Draws one marker per facility, the result list and the details panel.
  *
- * The filtering itself is done by PHP + MySQL (Facility::search), not here.
+ * The filtering itself is done by PHP + MySQL (FacilityQueries::searchFacilities), not here.
  */
 (function () {
   'use strict';
@@ -138,7 +138,9 @@
     listElement.replaceChildren();
     showResultsPanel();
 
-    var specialty = form.elements.specialty.value.trim();
+    // Name of the chosen specialty (the select sends its id), '' when none.
+    var specialtySelect = form.elements.specialty;
+    var specialty = specialtySelect.value ? specialtySelect.options[specialtySelect.selectedIndex].text.replace(/ \(\d+\)$/, '') : '';
 
     if (facilities.length === 0) {
       var title = position ? 'No matching facility within ' + radiusSelect.value + ' km' : 'No matching facility in Tunisia';
@@ -147,7 +149,7 @@
       empty.append(
         element('h3', 'h6', title),
         element('p', 'mb-0', position ? 'Choose a bigger distance, or remove a filter.'
-          : (specialty ? 'No registered doctor matches "' + specialty + '" with these filters.' : 'Try removing a filter.'))
+          : (specialty ? 'No facility offers ' + specialty + ' with these filters.' : 'Try removing a filter.'))
       );
       listElement.append(empty);
       map.fitBounds(tunisia);
@@ -155,7 +157,7 @@
     }
 
     countElement.textContent = facilities.length + (facilities.length === 1 ? ' facility' : ' facilities') + ' in Tunisia'
-      + (specialty ? ' with a doctor matching "' + specialty + '"' : '')
+      + (specialty ? ' offering ' + specialty : '')
       + (position ? ', nearest first (within ' + radiusSelect.value + ' km)' : '');
 
     var points = [];
@@ -173,14 +175,13 @@
       markersById[facility.id] = marker;
 
       // Line in the result list
-      var matching = facility.doctors.filter(function (doctor) { return doctor.match; }).length;
       var button = element('button', 'medmap-item');
       button.type = 'button';
       var name = element('span', 'medmap-item__name');
       name.append(element('span', 'medmap-dot medmap-dot--' + facility.type), document.createTextNode(facility.name));
       name.firstChild.style.background = 'var(--type-' + facility.type + ')';
       var meta = (facility.distance ? facility.distance + ' · ' : '') + facility.typeLabel + ' · ' + facility.city + ', ' + facility.governorate;
-      if (specialty) { meta += ' · ' + matching + ' matching doctor' + (matching === 1 ? '' : 's'); }
+      meta += ' · ' + facility.specialties.length + ' specialt' + (facility.specialties.length === 1 ? 'y' : 'ies');
       button.append(name, element('span', 'medmap-item__meta', meta));
       button.addEventListener('click', function () { selectFacility(facility.id, true); });
       var item = element('li');
@@ -232,16 +233,15 @@
     pageLink.href = config.facilityUrl + facility.id;
     box.append(pageLink);
 
-    box.append(element('h3', '', 'Doctors (' + facility.doctors.length + ')'));
-    if (facility.doctors.length === 0) {
-      box.append(element('p', 'text-muted mb-0', 'No doctor is registered in this facility.'));
+    // Specialties offered (read by PHP with the many-to-many join), the searched one first and highlighted.
+    box.append(element('h3', '', 'Specialties (' + facility.specialties.length + ')'));
+    if (facility.specialties.length === 0) {
+      box.append(element('p', 'text-muted mb-0', facility.type === 'donation_center'
+        ? 'A donation center collects blood: it offers no medical specialty.' : 'No specialty is registered for this facility.'));
     }
-    // Doctors matching the searched specialty first
-    facility.doctors.slice().sort(function (a, b) { return (b.match ? 1 : 0) - (a.match ? 1 : 0); }).forEach(function (doctor) {
-      var card = element('div', 'medmap-doctor' + (doctor.match ? ' is-match' : ''));
-      card.append(element('strong', '', doctor.name), element('small', '', doctor.specialty));
-      var contact = [doctor.phone, doctor.email].filter(Boolean).join(' · ');
-      card.append(element('small', '', contact || 'No contact information'));
+    facility.specialties.slice().sort(function (a, b) { return (b.match ? 1 : 0) - (a.match ? 1 : 0); }).forEach(function (item) {
+      var card = element('div', 'medmap-offer' + (item.match ? ' is-match' : ''));
+      card.append(element('strong', '', item.name), element('small', '', item.category));
       box.append(card);
     });
 
@@ -273,9 +273,9 @@
   var typingTimer = null;
   form.addEventListener('input', function (event) {
     if (event.target === governorateSelect) { fillCities(); }
-    // Wait until the visitor stops typing before searching.
+    // Search again as soon as a filter changes.
     clearTimeout(typingTimer);
-    typingTimer = setTimeout(loadFacilities, event.target.name === 'specialty' ? 300 : 0);
+    typingTimer = setTimeout(loadFacilities, 0);
   });
   form.addEventListener('submit', function (event) { event.preventDefault(); loadFacilities(); });
   form.addEventListener('reset', function () { setTimeout(function () { setPosition(null); fillCities(); loadFacilities(); }, 0); });
