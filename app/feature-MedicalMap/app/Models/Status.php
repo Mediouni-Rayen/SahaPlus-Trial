@@ -2,14 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Moderation status of a Facility or a Doctor (PHP 8.1 enumeration).
+ * Moderation status of a Facility proposed by a user (PHP 8.1 enumeration).
  *
  * Advanced business rule "moderation":
  *   - a row added by an administrator is APPROVED immediately;
  *   - a row proposed by a user from the Front Office starts as PENDING;
  *   - an administrator then APPROVES it (it becomes public) or REJECTS it with a reason;
  *   - the author can correct a rejected proposal: it goes back to PENDING.
- * Only APPROVED rows are shown on the public map and in the doctor directory.
+ * Only APPROVED facilities are shown on the public map and on the specialty pages.
  */
 enum Status: string
 {
