@@ -1,4 +1,0 @@
-<?php
-// $currentPage is provided by Controller::render(); navActive() (ui-kit/helpers.php) compares it with each link key.
-?>
-<aside class="admin-sidebar" aria-label="Back office navigation"><a class="admin-brand" href="index.php?page=assistant">Saha<span>+</span></a><nav><p class="sidebar-label">AI ASSISTANT</p><a class="sidebar-link <?= navActive('assistant-logs') ?>" href="index.php?page=assistant-logs">Logs</a><a class="sidebar-link <?= navActive('knowledge-base') ?>" href="index.php?page=knowledge-base">Knowledge Base</a><a class="sidebar-link <?= navActive('triage-rules') ?>" href="index.php?page=triage-rules">Triage Rules</a><a class="sidebar-link <?= navActive('assistant-settings') ?>" href="index.php?page=assistant-settings">Settings</a><p class="sidebar-label mt-4">FRONT OFFICE</p><a class="sidebar-link" href="index.php?page=assistant">AI Assistant</a></nav></aside>

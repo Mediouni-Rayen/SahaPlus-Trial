@@ -1,2 +1,0 @@
-# The audio / video files are only sent by index.php?page=recording-file (with an access check).
-Require all denied

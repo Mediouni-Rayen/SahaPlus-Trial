@@ -1,3 +1,0 @@
-# Recordings are private health data: never pushed to GitHub.
-/storage/recordings/*
-!/storage/recordings/.gitkeep

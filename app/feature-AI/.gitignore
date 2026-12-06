@@ -1,6 +1,0 @@
-# Personal database settings of each developer (may contain a password)
-config/database.local.php
-
-# RAG secrets: API key and per-machine overrides (never commit)
-config/rag.local.php
-.env
