@@ -7,23 +7,51 @@ declare(strict_types=1);
  *
  * It is a trait (PHP OOP): a block of methods that several controllers reuse without copying them
  * (FacilityAdminController in the Back Office, MapController and ProposalController in the Front Office).
+ * It also manages the link table facility_specialty (the facility side of the many-to-many relationship).
  * The model Facility only holds the data; all the SQL is here.
  */
 trait FacilityQueries
 {
-    /** One facility with its number of doctors (LEFT JOIN), or null. */
+    /** One facility WITH its specialties (facility JOIN facility_specialty JOIN specialty), or null. */
     protected function findFacility(int $id): ?Facility
     {
-        $statement = $this->db()->prepare(
-            'SELECT f.*, COUNT(d.id) AS doctor_count
-             FROM facility f
-             LEFT JOIN doctor d ON d.facility_id = f.id
-             WHERE f.id = :id
-             GROUP BY f.id'
-        );
+        $statement = $this->db()->prepare('SELECT f.* FROM facility f WHERE f.id = :id');
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
-        return $row === false ? null : Facility::fromArray($row);
+        if ($row === false) {
+            return null;
+        }
+        $facility = Facility::fromArray($row);
+        $this->attachSpecialties([$facility]);
+        return $facility;
+    }
+
+    /**
+     * Reads the specialties of several facilities in ONE query (the many-to-many join)
+     * and gives each Facility object its list of Specialty objects.
+     * @param list<Facility> $facilities
+     */
+    protected function attachSpecialties(array $facilities): void
+    {
+        if ($facilities === []) {
+            return;
+        }
+        $ids = array_map(fn (Facility $facility): int => $facility->getId(), $facilities);
+        $statement = $this->db()->prepare(
+            'SELECT fs.facility_id, s.*
+             FROM facility_specialty fs
+             JOIN specialty s ON s.id = fs.specialty_id
+             WHERE fs.facility_id IN (' . implode(', ', array_map('intval', $ids)) . ')   -- integers only
+             ORDER BY s.name'
+        );
+        $statement->execute();
+        $byFacility = [];
+        foreach ($statement->fetchAll() as $row) {
+            $byFacility[(int)$row['facility_id']][] = Specialty::fromArray($row);
+        }
+        foreach ($facilities as $facility) {
+            $facility->setSpecialties($byFacility[$facility->getId()] ?? []);
+        }
     }
 
     /**
@@ -31,8 +59,8 @@ trait FacilityQueries
      *
      * @param array{
      *   text?: string, type?: string, types?: list<string>, status?: string, publicOnly?: bool,
-     *   governorate?: string, city?: string, specialty?: string, emergency?: bool, submittedBy?: int,
-     *   near?: array{0: float, 1: float}, radiusKm?: float, limit?: int
+     *   governorate?: string, city?: string, specialtyId?: int, emergency?: bool, submittedBy?: int,
+     *   near?: array{0: float, 1: float}, radiusKm?: float, limit?: int, withSpecialties?: bool
      * } $filters
      * @return list<Facility>
      */
@@ -42,9 +70,9 @@ trait FacilityQueries
         $params = [];
         $publicOnly = !empty($filters['publicOnly']);
 
-        // JOIN: the number of doctors of each facility (public pages count only approved doctors).
-        $join = 'LEFT JOIN doctor d ON d.facility_id = f.id' . ($publicOnly ? " AND d.status = 'approved'" : '');
-        $select = 'f.*, COUNT(d.id) AS doctor_count';
+        // LEFT JOIN on the link table: the number of specialties of each facility (0 is kept).
+        $join = 'LEFT JOIN facility_specialty fs ON fs.facility_id = f.id';
+        $select = 'f.*, COUNT(fs.specialty_id) AS specialty_count';
 
         if ($publicOnly) {
             $where[] = "f.status = 'approved'";
@@ -91,11 +119,10 @@ trait FacilityQueries
             $where[] = 'f.submitted_by = :submitted_by';
             $params['submitted_by'] = (int)$filters['submittedBy'];
         }
-        // Specialty: keep only the facilities that have at least one (approved) doctor with this specialty.
-        $specialty = trim((string)($filters['specialty'] ?? ''));
-        if ($specialty !== '') {
-            $where[] = "EXISTS (SELECT 1 FROM doctor ds WHERE ds.facility_id = f.id AND ds.status = 'approved' AND ds.specialty LIKE :specialty)";
-            $params['specialty'] = '%' . addcslashes($specialty, '%_\\') . '%';
+        // Specialty: keep only the facilities that offer it (a row exists in the link table).
+        if (!empty($filters['specialtyId'])) {
+            $where[] = 'EXISTS (SELECT 1 FROM facility_specialty fx WHERE fx.facility_id = f.id AND fx.specialty_id = :specialty_id)';
+            $params['specialty_id'] = (int)$filters['specialtyId'];
         }
 
         $order = 'f.governorate, f.name';
@@ -119,7 +146,11 @@ trait FacilityQueries
         }
         $statement = $this->db()->prepare($sql);
         $statement->execute($params);
-        return array_map([Facility::class, 'fromArray'], $statement->fetchAll());
+        $facilities = array_map([Facility::class, 'fromArray'], $statement->fetchAll());
+        if (!empty($filters['withSpecialties'])) {
+            $this->attachSpecialties($facilities);   // the names of the specialties, not only their number
+        }
+        return $facilities;
     }
 
     /**
@@ -154,6 +185,11 @@ trait FacilityQueries
             'phone' => trim((string)($input['phone'] ?? '')),
             'emergencyStatus' => !empty($input['emergencyStatus']),
             'isDemo' => !empty($input['isDemo']),
+            // ids of the ticked specialties: positive integers only, each one once
+            'specialtyIds' => array_values(array_unique(array_filter(
+                array_map('intval', is_array($input['specialtyIds'] ?? null) ? $input['specialtyIds'] : []),
+                fn (int $id): bool => $id > 0
+            ))),
         ];
         $errors = [];
 
@@ -197,6 +233,24 @@ trait FacilityQueries
             $errors['name'] = 'A facility with this name already exists in ' . $data['city'] . '.';
         }
 
+        // ----- Business rules between the two entities (Facility – Specialty) -----
+        $chosen = $this->specialtiesByIds($data['specialtyIds']);
+        if (count($chosen) !== count($data['specialtyIds'])) {
+            $errors['specialtyIds'] = 'One of the chosen specialties does not exist anymore.';
+        } elseif (!isset($errors['type'])) {
+            $offersSpecialties = in_array($data['type'], Facility::TYPES_WITH_SPECIALTIES, true);
+            if ($offersSpecialties && $chosen === []) {
+                // A hospital or a clinic must offer at least one specialty.
+                $errors['specialtyIds'] = 'Choose at least one specialty offered by this ' . strtolower(Facility::TYPES[$data['type']]) . '.';
+            } elseif (!$offersSpecialties && $chosen !== []) {
+                // A donation center collects blood: it offers no medical specialty.
+                $errors['specialtyIds'] = 'A donation center does not offer medical specialties: untick them.';
+            } elseif ($data['emergencyStatus'] && !in_array('emergency', array_map(fn (Specialty $s): string => $s->getCategory(), $chosen), true)) {
+                // A facility with an emergency service must offer a specialty of the "Emergency" category.
+                $errors['specialtyIds'] = 'A facility with an emergency service must offer a specialty of the Emergency category.';
+            }
+        }
+
         // ----- 3. Advanced business rule: duplicate detection by distance -----
         if (!isset($errors['location']) && !isset($errors['type'])) {
             $twin = $this->nearbyFacilityOfSameType($data['type'], (float)$data['latitude'], (float)$data['longitude'], $id);
@@ -209,6 +263,17 @@ trait FacilityQueries
         }
 
         return [$data, $errors];
+    }
+
+    /** Number of OTHER approved facilities with an emergency service in this governorate. */
+    protected function otherEmergencyFacilitiesIn(string $governorate, int $ignoreId): int
+    {
+        $statement = $this->db()->prepare(
+            "SELECT COUNT(*) FROM facility
+             WHERE governorate = :governorate AND emergency_status = 1 AND status = 'approved' AND id <> :id"
+        );
+        $statement->execute(['governorate' => $governorate, 'id' => $ignoreId]);
+        return (int)$statement->fetchColumn();
     }
 
     private function facilityNameTaken(string $name, string $city, int $ignoreId): bool
@@ -237,18 +302,43 @@ trait FacilityQueries
         return $row === false ? null : Facility::fromArray($row);
     }
 
-    /** Inserts a facility (data must come from validateFacility()). Returns the new id. */
-    protected function insertFacility(array $data, Status $status, ?int $submittedBy): int
+    /** @return list<Specialty> the existing specialties among these ids */
+    private function specialtiesByIds(array $ids): array
     {
-        $statement = $this->db()->prepare(
-            'INSERT INTO facility (name, type, address, city, governorate, latitude, longitude, phone, emergency_status, is_demo, status, submitted_by)
-             VALUES (:name, :type, :address, :city, :governorate, :latitude, :longitude, :phone, :emergency_status, :is_demo, :status, :submitted_by)'
-        );
-        $statement->execute($this->facilityRow($data) + ['status' => $status->value, 'submitted_by' => $submittedBy]);
-        return (int)$this->db()->lastInsertId();
+        if ($ids === []) {
+            return [];
+        }
+        $rows = $this->db()
+            ->query('SELECT * FROM specialty WHERE id IN (' . implode(', ', array_map('intval', $ids)) . ')')   // integers only
+            ->fetchAll();
+        return array_map([Specialty::class, 'fromArray'], $rows);
     }
 
-    /** Updates the fields of a facility. With $status, also changes the status (and clears the rejection reason). */
+    /**
+     * Inserts a facility and its specialties (data must come from validateFacility()). Returns the new id.
+     * A transaction: the facility and its links are saved together, or not at all.
+     */
+    protected function insertFacility(array $data, Status $status, ?int $submittedBy): int
+    {
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $statement = $db->prepare(
+                'INSERT INTO facility (name, type, address, city, governorate, latitude, longitude, phone, emergency_status, is_demo, status, submitted_by)
+                 VALUES (:name, :type, :address, :city, :governorate, :latitude, :longitude, :phone, :emergency_status, :is_demo, :status, :submitted_by)'
+            );
+            $statement->execute($this->facilityRow($data) + ['status' => $status->value, 'submitted_by' => $submittedBy]);
+            $id = (int)$db->lastInsertId();
+            $this->saveFacilitySpecialties($id, $data['specialtyIds']);
+            $db->commit();
+            return $id;
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** Updates a facility and its specialties. With $status, also changes the status (and clears the rejection reason). */
     protected function updateFacility(int $id, array $data, ?Status $status = null): void
     {
         $sql = 'UPDATE facility SET name = :name, type = :type, address = :address, city = :city, governorate = :governorate,
@@ -259,8 +349,26 @@ trait FacilityQueries
             $sql .= ', status = :status, rejection_reason = NULL';
             $params['status'] = $status->value;
         }
-        $statement = $this->db()->prepare($sql . ' WHERE id = :id');
-        $statement->execute($params);
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $db->prepare($sql . ' WHERE id = :id')->execute($params);
+            $this->saveFacilitySpecialties($id, $data['specialtyIds']);
+            $db->commit();
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    /** Replaces the links of a facility in the table facility_specialty (delete the old ones, insert the new ones). */
+    private function saveFacilitySpecialties(int $facilityId, array $specialtyIds): void
+    {
+        $this->db()->prepare('DELETE FROM facility_specialty WHERE facility_id = :facility_id')->execute(['facility_id' => $facilityId]);
+        $insert = $this->db()->prepare('INSERT INTO facility_specialty (facility_id, specialty_id) VALUES (:facility_id, :specialty_id)');
+        foreach ($specialtyIds as $specialtyId) {
+            $insert->execute(['facility_id' => $facilityId, 'specialty_id' => (int)$specialtyId]);
+        }
     }
 
     /** Approve or reject (moderation). The reason is kept only for a rejection. */
@@ -270,7 +378,7 @@ trait FacilityQueries
         $statement->execute(['status' => $status->value, 'reason' => $status === Status::Rejected ? $reason : null, 'id' => $id]);
     }
 
-    /** Deletes a facility. The callers check first that it has no doctor (the database refuses otherwise). */
+    /** Deletes a facility. Its links in facility_specialty are deleted by the database (ON DELETE CASCADE). */
     protected function deleteFacility(int $id): void
     {
         $statement = $this->db()->prepare('DELETE FROM facility WHERE id = :id');

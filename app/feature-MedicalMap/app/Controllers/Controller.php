@@ -7,7 +7,7 @@ declare(strict_types=1);
  *   - render(): runs the page view, keeps its HTML in $content, then includes the layout;
  *   - db(): the shared PDO connection;
  *   - redirect(), flash(), csrfToken(), requirePost(), currentUser().
- * The SQL of each table is in the traits FacilityQueries and DoctorQueries.
+ * The SQL of each table is in the traits FacilityQueries and SpecialtyQueries.
  */
 abstract class Controller
 {
