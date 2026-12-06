@@ -7,12 +7,12 @@
 $route = (string)($_GET['page'] ?? 'map');
 $tabs = [
     'map' => ['Map', base_url('index.php?page=map')],
-    'doctors' => ['Find a doctor', base_url('index.php?page=doctors')],
+    'specialties' => ['Specialties', base_url('index.php?page=specialties')],
     'my-proposals' => ['My proposals', base_url('index.php?page=my-proposals')],
 ];
 $activeTab = match (true) {
     str_starts_with($route, 'propose') || $route === 'my-proposals' => 'my-proposals',
-    $route === 'doctors' => 'doctors',
+    $route === 'specialties' || $route === 'specialty' => 'specialties',
     default => 'map',
 };
 ?>
@@ -24,7 +24,7 @@ $activeTab = match (true) {
   </div>
   <div class="medmap-nav__account">
     <?php if ($currentUser === null): ?>
-      <span class="text-muted small">Log in to propose a facility or a doctor.</span>
+      <span class="text-muted small">Log in to propose a missing facility.</span>
       <a class="sp-button sp-button--outline" href="<?= e(base_url('index.php?page=my-proposals')) ?>">Log in</a>
     <?php else: ?>
       <span class="small">Hello <strong><?= e($currentUser['first_name']) ?></strong></span>

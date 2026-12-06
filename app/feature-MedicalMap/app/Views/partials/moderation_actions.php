@@ -1,7 +1,7 @@
 <?php
 /**
  * "Approve" and "Reject (with a reason)" buttons of a pending proposal, in the Back Office lists.
- * @var string $entity   'facility' or 'doctor' (builds the route names admin-<entity>-approve / -reject)
+ * @var string $entity   'facility' (builds the route names admin-<entity>-approve / -reject)
  * @var int    $rowId
  * @var string $rowLabel name shown in the confirmation
  * @var string $csrf

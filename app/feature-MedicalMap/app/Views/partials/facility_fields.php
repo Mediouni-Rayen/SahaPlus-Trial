@@ -5,7 +5,7 @@
  * are read by assets/js/forms.js; PHP checks them again in FacilityQueries::validateFacility().
  *
  * @var array<string, mixed> $values  @var array<string, string> $errors
- * @var array<string, string> $types   @var list<string> $governorates
+ * @var array<string, string> $types   @var list<string> $governorates   @var list<Specialty> $specialties
  * @var array $pickerConfig            settings of the location map
  * @var bool $allowDemoFlag            true in the Back Office only
  */
@@ -68,6 +68,25 @@ require __DIR__ . '/form_helpers.php';
       <label class="form-check-label" for="emergencyStatus">Has an emergency service <span class="text-muted">(hospitals and clinics only)</span></label>
       <?= $feedback('emergencyStatus') ?>
     </div>
+    <?php
+    // Specialties offered: one checkbox per row of the table `specialty`.
+    // Saving the form writes one row per ticked box in the link table facility_specialty.
+    $checkedIds = array_map('intval', (array)($values['specialtyIds'] ?? []));
+    ?>
+    <fieldset class="medmap-specialty-picker mt-3<?= $invalid('specialtyIds') ?>" data-specialty-group
+              data-types-with-specialties="<?= e(implode(' ', Facility::TYPES_WITH_SPECIALTIES)) ?>" aria-describedby="specialtyIds-error">
+      <legend class="form-label">Specialties offered <span class="text-muted">(at least one for a hospital or a clinic, none for a donation center)</span></legend>
+      <div class="medmap-specialty-picker__grid">
+        <?php foreach ($specialties as $specialty): ?>
+          <label class="form-check">
+            <input class="form-check-input" type="checkbox" name="specialtyIds[]" value="<?= (int)$specialty->getId() ?>"
+                   data-category="<?= e($specialty->getCategory()) ?>" <?= in_array($specialty->getId(), $checkedIds, true) ? 'checked' : '' ?>>
+            <span class="form-check-label"><?= e($specialty->getName()) ?> <small class="text-muted"><?= e($specialty->categoryLabel()) ?></small></span>
+          </label>
+        <?php endforeach; ?>
+      </div>
+      <?= $feedback('specialtyIds') ?>
+    </fieldset>
     <?php if (!empty($allowDemoFlag)): ?>
       <div class="form-check mt-2">
         <input class="form-check-input" type="checkbox" id="isDemo" name="isDemo" value="1" <?= !empty($values['isDemo']) ? 'checked' : '' ?>>

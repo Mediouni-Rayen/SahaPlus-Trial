@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 
-/** Back Office: manage the facilities (list, add, edit, delete) and moderate the users' proposals. */
+/** Back Office: CRUD of the facilities (with the specialties they offer) and moderation of the users' proposals. */
 final class FacilityAdminController extends Controller
 {
     use FacilityQueries;
+    use SpecialtyQueries;   // the list of specialties for the checkboxes and the filter
 
     protected string $page = 'admin-facilities';
     protected string $title = 'Facilities';
@@ -18,12 +19,18 @@ final class FacilityAdminController extends Controller
         $type = (string)($_GET['type'] ?? '');
         $status = (string)($_GET['status'] ?? '');
 
+        $specialtyId = $this->idFrom($_GET, 'specialty');
+
         $this->render('back/facilities', [
-            // LEFT JOIN doctor: each facility comes with its number of doctors
-            'facilities' => $this->searchFacilities(['text' => $search, 'type' => $type, 'status' => $status]),
+            // each facility comes with the names of its specialties (many-to-many join)
+            'facilities' => $this->searchFacilities([
+                'text' => $search, 'type' => $type, 'status' => $status, 'specialtyId' => $specialtyId, 'withSpecialties' => true,
+            ]),
+            'specialties' => $this->searchSpecialties(),
             'search' => $search,
             'type' => $type,
             'status' => $status,
+            'specialtyId' => $specialtyId,
         ]);
     }
 
@@ -73,7 +80,7 @@ final class FacilityAdminController extends Controller
         $this->redirect('admin-facilities');
     }
 
-    /** Deletes a facility, only if no doctor is attached to it. */
+    /** Deletes a facility (its links to the specialties are deleted by the database: ON DELETE CASCADE). */
     public function delete(): void
     {
         $this->requirePost('admin-facilities');
@@ -83,10 +90,12 @@ final class FacilityAdminController extends Controller
             $this->redirect('admin-facilities');
         }
 
-        // Simple business rule: a facility that still has doctors cannot be deleted.
-        if ($facility->getDoctorCount() > 0) {
-            $this->flash('danger', '"' . $facility->getName() . '" still has ' . $facility->getDoctorCount()
-                . ' doctor(s). Move or delete them before deleting the facility.');
+        // Business rule: the LAST public emergency service of a governorate cannot be deleted
+        // (the people of that governorate would have no emergency service on the map).
+        if ($facility->isApproved() && $facility->hasEmergency()
+            && $this->otherEmergencyFacilitiesIn($facility->getGovernorate(), $facility->getId()) === 0) {
+            $this->flash('danger', '"' . $facility->getName() . '" is the only emergency service of '
+                . $facility->getGovernorate() . ': add another one before deleting it.');
             $this->redirect('admin-facilities');
         }
 
@@ -145,6 +154,7 @@ final class FacilityAdminController extends Controller
             'facility' => $facility,
             'types' => Facility::TYPES,
             'governorates' => Governorate::names(),
+            'specialties' => $this->searchSpecialties(),   // the checkboxes "specialties offered"
             'pickerConfig' => location_picker_config(),
         ]);
     }

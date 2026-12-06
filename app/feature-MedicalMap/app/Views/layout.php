@@ -10,7 +10,7 @@
 $sharedBack = __DIR__ . '/../../../shared/app/Views/partials/back';
 
 // Links of the admin sidebar: [ 'SECTION' => [ page key => label ] ]
-$adminMenu = ['MEDICAL MAP' => ['dashboard' => 'Dashboard', 'admin-facilities' => 'Facilities', 'admin-doctors' => 'Doctors']];
+$adminMenu = ['MEDICAL MAP' => ['dashboard' => 'Dashboard', 'admin-facilities' => 'Facilities', 'admin-specialties' => 'Specialties']];
 $siteUrl = base_url('index.php?page=map');   // "Open the site" link
 $alertClass = ['danger' => 'sp-alert--danger', 'warning' => 'sp-alert--warn'];
 ?><!doctype html>
