@@ -3,36 +3,47 @@
 Module of the **Saha+** platform (PW – 2A8, Esprit School of Engineering, 2026–2027).
 Owner: **Rayen Mediouni**.
 
-The Medical Map lets a visitor find hospitals, clinics, donation centers and their doctors on an interactive map, and lets the users of Saha+ propose the ones that are missing. **Its scope is Tunisia only**, across the 24 governorates.
+The Medical Map lets a visitor find hospitals, clinics and donation centers on an interactive map, with the **specialties** they offer, and lets the users of Saha+ propose the facilities that are missing. **Its scope is Tunisia only**, across the 24 governorates.
 
-> **Demonstration data.** Every facility and doctor delivered with this module is fictional (`is_demo = 1`). They are not real establishments or practitioners. Phone numbers are empty and e-mails use the reserved test domain `example.com`.
+> **Demonstration data.** Every facility delivered with this module is fictional (`is_demo = 1`). They are not real establishments and their phone numbers are empty.
+
+## The two entities
+
+**Facility** (hospital, clinic, donation center) and **Specialty** (Cardiology, Radiology, Emergency medicine…), linked **many-to-many**: a facility offers many specialties, a specialty is offered by many facilities. The link is the table **`facility_specialty`**.
+
+```
+facility (1) ── (0..*) facility_specialty (0..*) ── (1) specialty
+```
+
+People (patients, doctors, administrators) are **not** entities of this module: they are the shared Saha+ accounts of the User module.
 
 ## Features
 
 **Front Office**
-- **Map** of Tunisia (Leaflet): one marker per *approved* facility, search by doctor specialty, type, governorate and city.
+- **Map** of Tunisia (Leaflet): one marker per *approved* facility, search by specialty, type, governorate and city.
 - **Near me**: nearest facilities first with their distance (Haversine formula in MySQL), optional *emergency service only*.
-- **Facility page**: information, small map, and its doctors (doctor JOIN facility).
-- **Find a doctor**: directory of the approved doctors by name, specialty or governorate, each with its facility.
-- **My proposals** (logged-in users): propose a missing facility or doctor, follow its status, edit or delete it while it is not approved, correct a rejected one.
+- **Facility page**: information, small map, and the specialties it offers.
+- **Specialties**: all the specialties by category; each one lists the facilities that offer it (filter by governorate).
+- **My proposals** (logged-in users): propose a missing facility with its specialties, follow its status, edit or delete it while it is not approved, correct a rejected one.
 
 **Back Office (administrators)**
-- **Dashboard**: key figures, proposals waiting for review, doctors per specialty, coverage analysis of the 24 governorates.
-- **Facilities** and **Doctors**: full CRUD, search and filters (type, specialty, facility, governorate, status), location picker on a map.
+- **Dashboard**: key figures, proposals waiting for review, facilities per specialty, coverage analysis of the 24 governorates.
+- **Facilities**: full CRUD with the **specialties offered (checkboxes)**, search and filters (type, specialty, status), location picker on a map.
+- **Specialties**: full CRUD (name, category, description), search and category filter, number of facilities offering each one.
 - **Moderation**: approve a proposal, or reject it with a reason shown to its author.
 
 **Everywhere**: validation of every form in JavaScript **and** PHP, CSRF token on every form that changes data, access by role (shared Saha+ accounts).
 
 ## Business rules
 
-The full list (simple rules S1–S9, advanced rules A1–A4, and every JOIN) is in **[docs/business-rules.md](docs/business-rules.md)**.
+The full list (simple rules, rules between the two entities, advanced rules A1–A4, and every JOIN) is in **[docs/business-rules.md](docs/business-rules.md)**.
 
 | Advanced rule | In one sentence |
 |---|---|
 | A1 Moderation | Users propose, administrators approve or reject with a reason; only approved data is public; at most 5 pending proposals per user. |
-| A2 Near me | Nearest facilities first (Haversine distance), within a radius, optionally emergency services only. |
+| A2 Near me | Nearest facilities first (Haversine distance), within a radius, optionally for one specialty or emergency services only. |
 | A3 Duplicates | A facility of the same type closer than 50 m to an existing one is refused. |
-| A4 Coverage | Governorates with no facility, no emergency service or fewer than 2 doctors are flagged on the dashboard. |
+| A4 Coverage | Governorates with no facility, no emergency service or fewer than 4 specialties are flagged on the dashboard. |
 
 ## UML
 
@@ -40,7 +51,7 @@ The full list (simple rules S1–S9, advanced rules A1–A4, and every JOIN) is 
 |---|---|
 | ![Use case diagram](docs/use-case-diagram.svg) | ![Class diagram](docs/class-diagram.svg) |
 
-Relationship: **Facility (1) — (0..\*) Doctor**. A doctor belongs to exactly one facility; a facility has zero or many doctors.
+Both are also in PDF in `docs/`.
 
 ## Installation
 
@@ -50,9 +61,9 @@ Requirements: XAMPP (PHP 8.1 or newer, MySQL/MariaDB) and an internet connection
 2. Start **Apache** and **MySQL** in the XAMPP control panel.
 3. Open phpMyAdmin (`http://localhost/phpmyadmin`), tab **Import**, and import, in this order:
    1. `app/feature-User/database/user.sql` – the shared Saha+ accounts (table `user` and the demo accounts);
-   2. `app/feature-MedicalMap/database/medical_map.sql` – the tables `facility` and `doctor`, demonstration data and 3 demo proposals.
+   2. `app/feature-MedicalMap/database/medical_map.sql` – the tables `facility`, `specialty` and `facility_specialty`, demonstration data and 2 demo proposals.
 
-   Importing `medical_map.sql` again resets these two tables only.
+   Importing `medical_map.sql` again resets these three tables only.
 4. If your MySQL user is not `root` with an empty password, see **"Access denied" error** below.
 5. Open the module:
 
@@ -60,10 +71,10 @@ Requirements: XAMPP (PHP 8.1 or newer, MySQL/MariaDB) and an internet connection
 |---|---|---|
 | Map | `map` (default) | everybody |
 | Facility page | `facility&id=1` | everybody |
-| Find a doctor | `doctors` | everybody |
+| Specialties | `specialties`, `specialty&id=2` | everybody |
 | My proposals | `my-proposals` | logged-in users |
 | Dashboard | `dashboard` | administrators |
-| Facilities / Doctors | `admin-facilities` / `admin-doctors` | administrators |
+| Facilities / Specialties | `admin-facilities` / `admin-specialties` | administrators |
 
 Demo accounts (password in `app/feature-User/database/user.sql`): `admin@sahaplus.test` (administrator) and `patient@sahaplus.test` (patient).
 A visitor who opens a protected page is sent to the login page of the User module, then back.
@@ -106,46 +117,42 @@ feature-MedicalMap/
 ├── config/
 │   ├── database.php           # MySQL settings
 │   ├── map.php                # tile providers and Tunisia bounds
-│   └── rules.php              # numbers of the business rules (5 pending proposals, 50 m, radius…)
+│   └── rules.php              # numbers of the business rules (5 pending proposals, 50 m, radius, 4 specialties…)
 ├── database/medical_map.sql   # tables, UNIQUE / CHECK / FOREIGN KEY constraints, demonstration data
 ├── app/
 │   ├── routes.php             # page key => [Controller, method, public | user | admin]
 │   ├── helpers.php            # is_tunisian_phone(), text_length(), rule(), format_distance()
 │   ├── Models/                # the data only: private attributes, getters/setters, fromArray() – no SQL
 │   │   ├── Database.php       # shared PDO connection (singleton)
+│   │   ├── Facility.php       # a facility (+ its list of Specialty objects, its distance)
+│   │   ├── Specialty.php      # a specialty (+ number of facilities offering it, from the LEFT JOIN)
 │   │   ├── Status.php         # enum: pending, approved, rejected (moderation)
-│   │   ├── Governorate.php    # the 24 governorates + limits of Tunisia
-│   │   ├── Facility.php       # a facility (+ number of doctors and distance, from the SQL queries)
-│   │   └── Doctor.php         # a doctor (+ name, city, governorate of its facility, from the JOIN)
+│   │   └── Governorate.php    # the 24 governorates + limits of Tunisia
 │   ├── Controllers/
 │   │   ├── Controller.php     # abstract parent: render(), redirect(), flash(), CSRF, currentUser()
 │   │   ├── Traits/            # SQL (PDO prepared statements) + validation + rules of each table
-│   │   │   ├── FacilityQueries.php
-│   │   │   └── DoctorQueries.php
-│   │   ├── Front/             # MapController, DoctorDirectoryController, ProposalController
-│   │   └── Back/              # DashboardController, FacilityAdminController, DoctorAdminController
+│   │   │   ├── FacilityQueries.php    # + the link table facility_specialty (transaction)
+│   │   │   └── SpecialtyQueries.php
+│   │   ├── Front/             # MapController, SpecialtyDirectoryController, ProposalController
+│   │   └── Back/              # DashboardController, FacilityAdminController, SpecialtyAdminController
 │   └── Views/
 │       ├── layout_front.php, layout.php   # Front / Back Office shells (shared Saha+ partials)
-│       ├── partials/          # form fields shared by Front and Back Office, status badge, moderation buttons
+│       ├── partials/          # facility fields shared by Front and Back Office, status badge, moderation buttons
 │       └── pages/front/, pages/back/
 ├── assets/js/                 # forms.js (validation), map.js, location-picker.js, facility.js
 ├── assets/css/                # map.css, admin.css
-└── docs/                      # UML diagrams, business rules, task list
+└── docs/                      # UML diagrams (SVG + PDF), business rules, task list
 ```
 
 **How a request travels:** `index.php` → `routes.php` (+ access check) → controller method → SQL in a trait (PDO) → model objects → `render()` → page view inside a layout.
 
-**OOP:** every controller **extends** the abstract `Controller` (inheritance) and **uses** the traits it needs (reuse); models have **private** attributes with getters/setters (encapsulation); `Status` is a PHP **enum**.
-
-**Theme:** the module does not copy the UI kit. Its layouts include the partials and CSS of `app/shared/`, so it always follows the common Saha+ theme.
+**OOP:** every controller **extends** the abstract `Controller` (inheritance) and **uses** the traits it needs (reuse); models have **private** attributes with getters/setters (encapsulation); a `Facility` **holds** its `Specialty` objects (composition); `Status` is a PHP **enum**.
 
 ## Validation (contrôle de saisie)
 
-Every form has `data-validate`: **`assets/js/forms.js`** checks the HTML rules (`required`, `minlength`, `pattern`, `type="email"`,
-`data-min`/`data-max`, `data-requires-type`) and shows the message under the field **before** sending.
-The same rules are checked again **in PHP** (`validateFacility()`, `validateDoctor()`), so disabling JavaScript changes nothing.
-The facility and doctor fields are written once (`app/Views/partials/facility_fields.php`, `doctor_fields.php`) and used by
-the Back Office **and** the Front Office, so both sides always apply the same rules.
+Every form has `data-validate`: **`assets/js/forms.js`** checks the HTML rules (`required`, `minlength`, `pattern`, `type`, `data-min`/`data-max`, `data-requires-type`) and the specialty checkboxes (`specialtyProblem()`), and shows the message under the field **before** sending.
+The same rules are checked again **in PHP** (`validateFacility()`, `validateSpecialty()`), so disabling JavaScript changes nothing.
+The facility fields are written once (`app/Views/partials/facility_fields.php`) and used by the Back Office **and** the Front Office.
 
 | Field | Rule |
 |---|---|
@@ -154,50 +161,28 @@ the Back Office **and** the Front Office, so both sides always apply the same ru
 | Address / city | 5 to 200 / 2 to 80 characters |
 | Governorate | one of the 24 |
 | Latitude, longitude | numbers inside the limits of Tunisia, not within 50 m of a facility of the same type |
-| Emergency service | hospitals and clinics only |
+| Emergency service | hospitals and clinics only, and then an Emergency specialty is required |
+| Specialties offered | at least one for a hospital or a clinic, none for a donation center, all existing |
 | Phone (optional) | 8 digits, optionally preceded by `+216` |
-| Doctor first / last name | 2 to 60 characters, starting with a letter |
-| Specialty | one of `Doctor::SPECIALTIES` |
-| E-mail (optional) | valid address, unique |
-| Doctor's facility | must exist and be approved |
+| Specialty name | 3 to 60 letters, unique |
+| Specialty category | medical, surgical, diagnostic or emergency |
+| Specialty description (optional) | 255 characters at most |
 | Rejection reason | 5 to 255 characters |
-
-## Tunisia-only rule
-
-| Level | Where | What |
-|---|---|---|
-| Database | `medical_map.sql` | `CHECK` on latitude/longitude and on the governorate name |
-| Controller | `Governorate.php`, `FacilityQueries::validateFacility()`, `searchFacilities()` | list of the 24 governorates, limits of the country, search restricted to these limits |
-| Controller | `MapController::data()` | an unknown governorate or a "near me" position outside Tunisia returns no result |
-| Map | `map.js`, `location-picker.js` | the map cannot be dragged or zoomed away from Tunisia; the outside is darkened |
-
-**Known limit:** the country is approximated by a rectangle (latitude 30.20–37.60, longitude 7.50–11.65).
-
-## Map background (tiles)
-
-| Key | Provider | Note |
-|---|---|---|
-| `satellite` (default) | Esri World Imagery | Attribution is displayed. For anything beyond this school prototype, create a free ArcGIS developer account, or switch to `streets`. |
-| `streets` | OpenStreetMap | Free for light use, attribution displayed. Used automatically if the satellite tiles fail to load. |
-
-To change the default, edit `'default'` in `config/map.php`.
 
 ## How to test (5 minutes)
 
-1. **Map** (visitor): 36 markers. Type `Dermatology`: 5 facilities remain.
-2. **Near me**: click **📍 Near me** (or click on the map), choose **100 km**, tick **Emergency service only**: nearest first, with the distance.
-3. **Directory**: *Find a doctor* → specialty *Cardiology*: each doctor shows his facility (JOIN). Click a facility: its page and its doctors.
-4. **Proposal** (log in as the patient): *My proposals* → *Propose a facility*. Save it empty: JavaScript messages.
-   Place a clinic **less than 50 m** from *Demo Clinic – Tunis*: refused (duplicate). Fill it correctly: *Waiting for review*, not on the map.
-5. **Moderation** (log in as the administrator): the *Dashboard* lists it → *Review* → **Reject** with a reason, or **Approve**: it appears on the map.
-6. **Rules**: tick *Emergency service* on a donation center → refused. Delete a facility that has doctors → refused. Reuse another doctor's e-mail → refused.
+1. **Map** (visitor): 36 markers. Choose the specialty **Cardiology**: 6 facilities remain; click one, the details list its specialties.
+2. **Specialties**: tab *Specialties* → *Emergency medicine* → the facilities that offer it; filter by governorate.
+3. **Near me**: on the map, click **📍 Near me** (or click on the map), choose **100 km**: nearest first, with the distance.
+4. **Specialty CRUD** (log in as the administrator): *Specialties* → *Add specialty* `Psychiatry` (medical). Add `cardiology` again: refused (unique). Delete *Cardiology*: refused, 6 facilities offer it. Delete *Psychiatry*: deleted.
+5. **Facility CRUD**: *Facilities* → *Add facility*, a clinic with no specialty ticked: refused. Tick *Emergency service* without *Emergency medicine*: refused. A donation center with a specialty: refused. Fill it correctly: it appears with its specialties.
+6. **Proposal** (log in as the patient): *My proposals* → *Propose a facility* → *Waiting for review*, not on the map. As the administrator: *Dashboard* → *Review* → **Approve** or **Reject** with a reason.
 7. **Coverage**: the dashboard lists the under-served governorates first.
 
 ## Limits and next steps
 
 - The country is approximated by a rectangle; following the real border would need a boundary file.
 - The author of a proposal is not notified by e-mail yet.
-- The class diagram does not show the moderation attributes yet.
 - Replace the demonstration data with verified data from an official source before any real use.
 
 ## Credits
