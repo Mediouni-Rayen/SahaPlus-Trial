@@ -12,12 +12,16 @@ final class AssistantController extends Controller
 
     public function index(): void
     {
+        $user = saha_current_user();
+        $initialHistory = $user !== null ? $this->loadAccountHistory((int)$user['id']) : [];
         $sources = Database::connection()->query('SELECT id, label, url FROM ai_source ORDER BY label')->fetchAll();
         $this->render('front/assistant', [
             'sources' => array_map(
                 static fn (array $row): Source => new Source((int)$row['id'], (string)$row['label'], (string)$row['url']),
                 $sources
             ),
+            'initialHistory' => $initialHistory,
+            'accountHistory' => $user !== null,
         ]);
     }
 
@@ -87,7 +91,7 @@ final class AssistantController extends Controller
 
         // Log the exchange (Back Office > Assistant Logs). A logging failure must not hide the answer.
         try {
-            $this->logExchange($question, $reply, !empty($input['new_conversation']));
+            $this->logExchange($question, $reply, !empty($input['new_conversation']), saha_current_user());
         } catch (Throwable $exception) {
             error_log('[Saha+ RAG] conversation log failed: ' . $exception->getMessage());
         }
@@ -120,10 +124,45 @@ final class AssistantController extends Controller
         return true;
     }
 
-    /** Stores the question and the answer in ai_conversation / ai_message (one conversation per chat session). */
-    private function logExchange(string $question, array $reply, bool $newConversation): void
+    /** Loads the latest conversation owned by this account and formats it for the chat renderer. */
+    private function loadAccountHistory(int $userId): array
     {
         $pdo = Database::connection();
+        $conversation = $pdo->prepare(
+            'SELECT id FROM ai_conversation WHERE user_id = :user_id ORDER BY created_at DESC, id DESC LIMIT 1'
+        );
+        $conversation->execute(['user_id' => $userId]);
+        $conversationId = $conversation->fetchColumn();
+        if ($conversationId === false) {
+            unset($_SESSION['ai_conversation_id']);
+            return [];
+        }
+
+        $conversationId = (int)$conversationId;
+        $_SESSION['ai_conversation_id'] = $conversationId;
+        $statement = $pdo->prepare(
+            'SELECT role, body FROM ai_message WHERE conversation_id = :id ORDER BY sent_at, id'
+        );
+        $statement->execute(['id' => $conversationId]);
+        $history = [];
+        foreach ($statement->fetchAll() as $row) {
+            if ($row['role'] === 'user') {
+                $history[] = ['role' => 'user', 'text' => (string)$row['body']];
+            } elseif ($row['role'] === 'assistant') {
+                $history[] = ['role' => 'assistant', 'reply' => [
+                    'kind' => 'neutral',
+                    'answer' => (string)$row['body'],
+                ]];
+            }
+        }
+        return $history;
+    }
+
+    /** Stores each exchange and only resumes a conversation owned by the current account (or a guest). */
+    private function logExchange(string $question, array $reply, bool $newConversation, ?array $user): void
+    {
+        $pdo = Database::connection();
+        $userId = $user !== null ? (int)$user['id'] : null;
         $tierRank = ['informational' => 1, 'consult' => 2, 'urgent' => 3];
         $tier = (string)($reply['tier'] ?? 'informational');
         if (!isset($tierRank[$tier])) {
@@ -133,24 +172,44 @@ final class AssistantController extends Controller
         $conversationId = $newConversation ? 0 : (int)($_SESSION['ai_conversation_id'] ?? 0);
         $current = null;
         if ($conversationId > 0) {
-            $statement = $pdo->prepare('SELECT tier FROM ai_conversation WHERE id = :id');
-            $statement->execute(['id' => $conversationId]);
+            $sql = 'SELECT tier FROM ai_conversation WHERE id = :id';
+            $params = ['id' => $conversationId];
+            if ($userId === null) {
+                $sql .= ' AND user_id IS NULL';
+            } else {
+                $sql .= ' AND user_id = :user_id';
+                $params['user_id'] = $userId;
+            }
+            $statement = $pdo->prepare($sql);
+            $statement->execute($params);
             $current = $statement->fetchColumn();
             if ($current === false) {
-                $conversationId = 0;   // deleted from the Back Office meanwhile
+                $conversationId = 0;   // missing or owned by another account
             }
         }
 
         $pdo->beginTransaction();
         try {
             if ($conversationId === 0) {
-                $pdo->prepare('INSERT INTO ai_conversation (user_name, tier, status) VALUES (:user, :tier, :status)')
-                    ->execute(['user' => $this->conversationUserName(), 'tier' => $tier, 'status' => $tier === 'informational' ? 'Completed' : 'Escalated']);
+                $pdo->prepare('INSERT INTO ai_conversation (user_id, user_name, tier, status) VALUES (:user_id, :user, :tier, :status)')
+                    ->execute([
+                        'user_id' => $userId,
+                        'user' => $this->conversationUserName($user),
+                        'tier' => $tier,
+                        'status' => $tier === 'informational' ? 'Completed' : 'Escalated',
+                    ]);
                 $conversationId = (int)$pdo->lastInsertId();
             } elseif (($tierRank[$tier] ?? 1) > ($tierRank[(string)$current] ?? 1)) {
                 // The conversation keeps its most serious tier.
-                $pdo->prepare('UPDATE ai_conversation SET tier = :tier, status = :status WHERE id = :id')
-                    ->execute(['tier' => $tier, 'status' => 'Escalated', 'id' => $conversationId]);
+                $sql = 'UPDATE ai_conversation SET tier = :tier, status = :status WHERE id = :id';
+                $params = ['tier' => $tier, 'status' => 'Escalated', 'id' => $conversationId];
+                if ($userId === null) {
+                    $sql .= ' AND user_id IS NULL';
+                } else {
+                    $sql .= ' AND user_id = :user_id';
+                    $params['user_id'] = $userId;
+                }
+                $pdo->prepare($sql)->execute($params);
             }
             $insert = $pdo->prepare('INSERT INTO ai_message (conversation_id, role, body, sent_at) VALUES (:id, :role, :body, :sent)');
             $now = date('Y-m-d H:i:s');
@@ -166,14 +225,14 @@ final class AssistantController extends Controller
         $_SESSION['ai_conversation_id'] = $conversationId;
     }
 
-    /** Name of the logged-in Saha+ user (written in the shared session by the User module), 'Anonymous' for visitors. */
-    private function conversationUserName(): string
+    /** Name shown in Back Office logs; the stable account ID is stored separately. */
+    private function conversationUserName(?array $user): string
     {
-        $name = $_SESSION['user_name'] ?? null;
-        if (!isset($_SESSION['user_id']) || !is_string($name) || trim($name) === '') {
+        if ($user === null) {
             return 'Anonymous';
         }
-        return mb_substr(trim($name), 0, 60);   // ai_conversation.user_name is VARCHAR(60)
+        $name = trim((string)($user['first_name'] ?? '') . ' ' . (string)($user['last_name'] ?? ''));
+        return $name !== '' ? mb_substr($name, 0, 60) : 'Saha+ user';
     }
 
     public function comingSoon(): void

@@ -5,7 +5,7 @@ Front Office: the chat (`index.php?page=assistant`). Back Office: logs, knowledg
 ## Run it (XAMPP)
 
 1. Start **Apache** and **MySQL**.
-2. Import `database/saha_ai.sql` in phpMyAdmin. It uses the same `saha_plus` database as the Medical Map and only creates tables starting with `ai_`. Re-importing resets those tables.
+2. Ensure the User module has created the `user` table in `saha_plus` (`php app/feature-User/database/install.php` from the project root), then import `database/saha_ai.sql` in phpMyAdmin. It creates AI tables linked to accounts. Re-importing resets the AI tables.
 3. Open `http://localhost/<project>/app/feature-AI/index.php`.
 4. If MySQL has a password: copy `config/database.local.example.php` to `config/database.local.php` and edit it (Git ignores it).
 
@@ -62,18 +62,19 @@ old chunks replaced); deleting an entry deletes its chunks (foreign key). **Know
 | `config/rag.php` | all settings (provider URL, models, timeouts, top-k, thresholds...). No secret inside |
 | `config/rag.local.php` | your API key (copy `rag.local.example.php`; ignored by Git) - or environment variables `RAG_API_KEY`, `RAG_API_BASE_URL`, `RAG_CHAT_MODEL`, `RAG_EMBEDDING_MODEL` |
 | `database/rag_migration.sql` | additive: creates `ai_knowledge_chunk` |
+| `database/user_conversations_migration.sql` | additive: links existing AI conversations to Saha+ accounts |
 | `app/Services/Rag/` | `Chunker`, `Embedder`, `Retriever`, `LlmClient`, `RagService`, `RagException` |
 | `app/Models/KnowledgeChunk.php` | plain object of one chunk |
 | `tests/` | mock OpenAI server + tests (see below) |
 
 ### Setup
 
-1. Import `database/saha_ai.sql` (once), then `database/rag_migration.sql`.
+1. Install the User tables first so `saha_plus.user` exists. For a fresh setup, import `database/saha_ai.sql`, then `database/rag_migration.sql`. For an existing AI installation, import `database/user_conversations_migration.sql` once after the User table exists, then import `database/rag_migration.sql` if it is not already installed.
 2. Copy `config/rag.local.example.php` to `config/rag.local.php`, put your key / provider in it.
 3. Back Office > Knowledge Base > **Rebuild index** (or `php tools/reindex.php`).
 4. Open the chat and ask "How can I stay hydrated?".
 
-Re-importing `saha_ai.sql` empties the chunks (it drops `ai_knowledge_chunk` first, because of the foreign key): rebuild the index afterwards.
+Re-importing `saha_ai.sql` resets AI conversations and messages as well as the knowledge data. Existing conversations are preserved when you use `user_conversations_migration.sql`; conversations created before that migration remain unassigned to an account.
 
 ### Tests (no MySQL, no internet, no API cost)
 

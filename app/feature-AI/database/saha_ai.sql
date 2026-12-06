@@ -84,12 +84,16 @@ CREATE TABLE ai_knowledge_entry_source (
 -- ---------------------------------------------------------------------
 CREATE TABLE ai_conversation (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NULL,
     user_name  VARCHAR(60)  NOT NULL DEFAULT 'Anonymous',
     tier       VARCHAR(20)  NOT NULL,
     status     ENUM('Open', 'Completed', 'Escalated') NOT NULL DEFAULT 'Open',
     created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_conversation_tier (tier),
+    KEY idx_conversation_user_created (user_id, created_at, id),
+    CONSTRAINT fk_conversation_user FOREIGN KEY (user_id) REFERENCES user (id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_conversation_tier FOREIGN KEY (tier) REFERENCES ai_triage_tier (code)
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
