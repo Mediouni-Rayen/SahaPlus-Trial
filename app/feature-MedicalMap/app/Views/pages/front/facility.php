@@ -1,9 +1,9 @@
 <?php
-/** @var Facility $facility        with its number of doctors (LEFT JOIN) */
-/** @var list<Doctor> $doctors     approved doctors of this facility (doctor JOIN facility) */
+/** @var Facility $facility        with its specialties (facility ⋈ facility_specialty ⋈ specialty) */
 /** @var array $tile               street map provider (config/map.php) */
 /** @var ?array $currentUser */
 $mapData = ['lat' => $facility->getLatitude(), 'lng' => $facility->getLongitude(), 'name' => $facility->getName(), 'tile' => $tile];
+$specialties = $facility->getSpecialties();
 ?>
 <div class="container-fluid px-3 px-lg-5 py-4 medmap">
   <a class="small" href="<?= e(base_url('index.php?page=map')) ?>">← Back to the map</a>
@@ -28,11 +28,8 @@ $mapData = ['lat' => $facility->getLatitude(), 'lng' => $facility->getLongitude(
           <dt>City</dt><dd><?= e($facility->getCity()) ?></dd>
           <dt>Governorate</dt><dd><?= e($facility->getGovernorate()) ?></dd>
           <dt>Phone</dt><dd><?= e($facility->getPhone() ?? 'Not available') ?></dd>
-          <dt>Doctors</dt><dd><?= count($doctors) ?></dd>
+          <dt>Specialties</dt><dd><?= count($specialties) ?></dd>
         </dl>
-        <?php if ($currentUser !== null && $facility->isApproved()): ?>
-          <a class="sp-button sp-button--outline mt-3" href="<?= e(base_url('index.php?page=propose-doctor&facility=' . $facility->getId())) ?>">+ Propose a doctor who works here</a>
-        <?php endif; ?>
       </div></section>
     </div>
     <div class="col-lg-7">
@@ -43,18 +40,18 @@ $mapData = ['lat' => $facility->getLatitude(), 'lng' => $facility->getLongitude(
     </div>
   </div>
 
-  <section class="mt-4" aria-labelledby="doctorsTitle">
-    <h2 class="h4" id="doctorsTitle">Doctors (<?= count($doctors) ?>)</h2>
-    <?php if ($doctors === []): ?>
-      <p class="text-muted">No doctor is registered in this facility yet.</p>
+  <section class="mt-4" aria-labelledby="specialtiesTitle">
+    <h2 class="h4" id="specialtiesTitle">Specialties offered (<?= count($specialties) ?>)</h2>
+    <?php if ($specialties === []): ?>
+      <p class="text-muted"><?= $facility->getType() === 'donation_center' ? 'A donation center collects blood: it offers no medical specialty.' : 'No specialty is registered for this facility yet.' ?></p>
     <?php else: ?>
-      <div class="medmap-doctor-grid">
-        <?php foreach ($doctors as $doctor): ?>
-          <article class="medmap-doctor-card">
-            <strong><?= e($doctor->fullName()) ?></strong>
-            <span class="sp-pill align-self-start"><?= e($doctor->getSpecialty()) ?></span>
-            <small><?= e(implode(' · ', array_filter([$doctor->getPhone(), $doctor->getEmail()])) ?: 'No contact information') ?></small>
-          </article>
+      <div class="medmap-card-grid">
+        <?php foreach ($specialties as $specialty): ?>
+          <a class="medmap-specialty-card" href="<?= e(base_url('index.php?page=specialty&id=' . $specialty->getId())) ?>">
+            <strong><?= e($specialty->getName()) ?></strong>
+            <span class="sp-pill align-self-start"><?= e($specialty->categoryLabel()) ?></span>
+            <small><?= e($specialty->getDescription() ?? '') ?></small>
+          </a>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>

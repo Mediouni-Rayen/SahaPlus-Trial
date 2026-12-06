@@ -48,11 +48,11 @@
 .medmap-details dt { color: var(--muted); font-weight: 600; }
 .medmap-details dd { margin: 0; }
 .medmap-details h3 { margin: 1.25rem 0 .6rem; font-size: 1rem; }
-.medmap-doctor { padding: .6rem .75rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #fffdf7; }
-.medmap-doctor + .medmap-doctor { margin-top: .5rem; }
-.medmap-doctor.is-match { border-color: var(--moss-600); background: var(--sage-100); }
-.medmap-doctor strong { display: block; }
-.medmap-doctor small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.medmap-offer { padding: .6rem .75rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #fffdf7; }
+.medmap-offer + .medmap-offer { margin-top: .5rem; }
+.medmap-offer.is-match { border-color: var(--moss-600); background: var(--sage-100); }
+.medmap-offer strong { display: block; }
+.medmap-offer small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .medmap-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
 
 /* ---------- Module navigation (tabs + account) ---------- */
@@ -75,8 +75,17 @@
 .medmap-facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
 .medmap-facts dt { color: var(--muted); font-weight: 600; }
 .medmap-facts dd { margin: 0; }
-.medmap-doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .75rem; }
-.medmap-doctor-card { display: flex; flex-direction: column; gap: .15rem; padding: .85rem 1rem; border: 1px solid var(--sage-300); border-radius: 14px; background: #fffdf7; }
-.medmap-doctor-card small { color: var(--muted); }
+.medmap-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .75rem; }
 .medmap-form-card .form-label { font-weight: 600; }
 .medmap-proposals td, .medmap-proposals th { vertical-align: middle; }
+
+/* ---------- Specialties ---------- */
+.medmap-specialty-picker { margin: 0; padding: .75rem .9rem; border: 1px solid var(--sage-300); border-radius: 14px; }
+.medmap-specialty-picker.is-invalid { border-color: #c8453b; }
+.medmap-specialty-picker legend { float: none; width: auto; margin: 0 0 .4rem; padding: 0; font-size: .95rem; }
+.medmap-specialty-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .2rem .9rem; }
+.medmap-specialty-picker small { font-size: .75rem; }
+.medmap-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.medmap-specialty-card { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--sage-300); border-radius: 14px; background: #fffdf7; color: var(--ink); text-decoration: none; }
+.medmap-specialty-card:hover { border-color: var(--forest-800); color: var(--ink); }
+.medmap-category { margin: 1.5rem 0 .6rem; font-size: 1rem; font-weight: 700; color: var(--moss-600); text-transform: uppercase; letter-spacing: .08em; }

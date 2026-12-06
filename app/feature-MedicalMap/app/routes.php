@@ -12,8 +12,9 @@ return [
     // ---------- Front Office: public ----------
     'map' => [MapController::class, 'index', 'public'],
     'map-data' => [MapController::class, 'data', 'public'],             // JSON read by assets/js/map.js
-    'facility' => [MapController::class, 'show', 'public'],             // one facility + its doctors
-    'doctors' => [DoctorDirectoryController::class, 'index', 'public'], // doctor directory (doctor JOIN facility)
+    'facility' => [MapController::class, 'show', 'public'],             // one facility + its specialties
+    'specialties' => [SpecialtyDirectoryController::class, 'index', 'public'],  // all the specialties
+    'specialty' => [SpecialtyDirectoryController::class, 'show', 'public'],     // one specialty + the facilities offering it
     'coming-soon' => [MapController::class, 'comingSoon', 'public'],    // target of the shared sidebar links
 
     // ---------- Front Office: logged-in users (their own proposals) ----------
@@ -21,9 +22,6 @@ return [
     'propose-facility' => [ProposalController::class, 'facilityForm', 'user'],       // new, or edit with ?id=
     'propose-facility-save' => [ProposalController::class, 'facilitySave', 'user'],  // POST
     'propose-facility-delete' => [ProposalController::class, 'facilityDelete', 'user'], // POST
-    'propose-doctor' => [ProposalController::class, 'doctorForm', 'user'],
-    'propose-doctor-save' => [ProposalController::class, 'doctorSave', 'user'],      // POST
-    'propose-doctor-delete' => [ProposalController::class, 'doctorDelete', 'user'],  // POST
 
     // ---------- Back Office: administrators ----------
     'dashboard' => [DashboardController::class, 'index', 'admin'],     // the shared admin brand links to "dashboard"
@@ -35,10 +33,8 @@ return [
     'admin-facility-approve' => [FacilityAdminController::class, 'approve', 'admin'],   // POST
     'admin-facility-reject' => [FacilityAdminController::class, 'reject', 'admin'],     // POST (+ reason)
 
-    'admin-doctors' => [DoctorAdminController::class, 'index', 'admin'],
-    'admin-doctor-form' => [DoctorAdminController::class, 'form', 'admin'],
-    'admin-doctor-save' => [DoctorAdminController::class, 'save', 'admin'],
-    'admin-doctor-delete' => [DoctorAdminController::class, 'delete', 'admin'],
-    'admin-doctor-approve' => [DoctorAdminController::class, 'approve', 'admin'],
-    'admin-doctor-reject' => [DoctorAdminController::class, 'reject', 'admin'],
+    'admin-specialties' => [SpecialtyAdminController::class, 'index', 'admin'],
+    'admin-specialty-form' => [SpecialtyAdminController::class, 'form', 'admin'],        // add (no id) or edit (?id=)
+    'admin-specialty-save' => [SpecialtyAdminController::class, 'save', 'admin'],        // POST
+    'admin-specialty-delete' => [SpecialtyAdminController::class, 'delete', 'admin'],    // POST
 ];

@@ -17,9 +17,9 @@ return [
     'near_max_radius_km' => 200,
     'near_max_results' => 10,
 
-    // Coverage analysis (Back Office dashboard): a governorate with fewer approved doctors than this
-    // is flagged as "under-served".
-    'min_doctors_per_governorate' => 2,
+    // Coverage analysis (Back Office dashboard): a governorate whose approved facilities offer fewer
+    // different specialties than this is flagged as "under-served".
+    'min_specialties_per_governorate' => 4,
 
     // A rejection must be explained to the author.
     'rejection_reason_min' => 5,

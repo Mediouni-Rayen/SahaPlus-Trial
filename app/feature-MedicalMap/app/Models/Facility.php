@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * A healthcare facility located in Tunisia (table `facility`).
- * Relationship: one Facility has 0..* Doctors (doctor.facility_id -> facility.id).
+ * Relationship: Facility (*) ---- (*) Specialty, through the link table `facility_specialty`:
+ * a facility offers many specialties, a specialty is offered by many facilities.
  *
  * Model = the data only (workshop MVC): private attributes, getters/setters, fromArray(). No SQL here.
  * The queries are in the controllers (trait FacilityQueries).
@@ -19,6 +20,12 @@ final class Facility
 
     /** Simple business rule: only these types can have an emergency service. */
     public const TYPES_WITH_EMERGENCY = ['hospital', 'clinic'];
+
+    /** Simple business rule: these types must offer at least one specialty; the others offer none. */
+    public const TYPES_WITH_SPECIALTIES = ['hospital', 'clinic'];
+
+    /** @var list<Specialty> the specialties this facility offers (filled by the controller from facility_specialty) */
+    private array $specialties = [];
 
     public function __construct(
         private int $id,
@@ -37,7 +44,7 @@ final class Facility
         private ?string $rejectionReason = null,
         private string $createdAt = '',
         // Values computed by the SQL query (they are not columns of the table):
-        private int $doctorCount = 0,             // COUNT(doctor.id) from a LEFT JOIN
+        private int $specialtyCount = 0,          // COUNT of its specialties, from a LEFT JOIN
         private ?float $distanceKm = null         // distance to the visitor (Haversine formula), "near me" search
     ) {}
 
@@ -188,9 +195,27 @@ final class Facility
         return $this->createdAt;
     }
 
-    public function getDoctorCount(): int
+    public function getSpecialtyCount(): int
     {
-        return $this->doctorCount;
+        return $this->specialties !== [] ? count($this->specialties) : $this->specialtyCount;
+    }
+
+    /** @return list<Specialty> */
+    public function getSpecialties(): array
+    {
+        return $this->specialties;
+    }
+
+    /** @param list<Specialty> $specialties */
+    public function setSpecialties(array $specialties): void
+    {
+        $this->specialties = $specialties;
+    }
+
+    /** @return list<int> ids of the specialties it offers (for the checkboxes of the form) */
+    public function getSpecialtyIds(): array
+    {
+        return array_map(fn (Specialty $specialty): int => $specialty->getId(), $this->specialties);
     }
 
     public function getDistanceKm(): ?float
@@ -217,6 +242,7 @@ final class Facility
             'name' => $this->name, 'type' => $this->type, 'address' => $this->address, 'city' => $this->city,
             'governorate' => $this->governorate, 'latitude' => (string)$this->latitude, 'longitude' => (string)$this->longitude,
             'phone' => (string)$this->phone, 'emergencyStatus' => $this->emergencyStatus, 'isDemo' => $this->isDemo,
+            'specialtyIds' => $this->getSpecialtyIds(),
         ];
     }
 
@@ -239,7 +265,7 @@ final class Facility
             isset($row['submitted_by']) ? (int)$row['submitted_by'] : null,
             isset($row['rejection_reason']) ? (string)$row['rejection_reason'] : null,
             (string)($row['created_at'] ?? ''),
-            (int)($row['doctor_count'] ?? 0),
+            (int)($row['specialty_count'] ?? 0),
             isset($row['distance_km']) ? (float)$row['distance_km'] : null
         );
     }

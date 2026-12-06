@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class MapController extends Controller
 {
     use FacilityQueries;
-    use DoctorQueries;
+    use SpecialtyQueries;
 
     protected string $layout = 'layout_front';
     protected string $page = 'health-map';      // key of "Health Map" in shared/config/menu.php
@@ -25,7 +25,8 @@ final class MapController extends Controller
         }
 
         $this->render('front/map', [
-            'specialties' => Doctor::SPECIALTIES,
+            'specialties' => $this->searchSpecialties(['publicOnly' => true]),
+            'selectedSpecialty' => $this->idFrom($_GET, 'specialty'),   // ?specialty=ID opens the map on this specialty
             'types' => Facility::TYPES,
             'governorates' => $governorates,
             'citiesByGovernorate' => $this->citiesByGovernorate(),
@@ -38,15 +39,16 @@ final class MapController extends Controller
     }
 
     /**
-     * JSON answer for the map: the APPROVED facilities matching the filters, each with its approved doctors.
-     * Example: index.php?page=map-data&specialty=Dermatology&types[]=clinic&governorate=Tunis
+     * JSON answer for the map: the APPROVED facilities matching the filters, each with its specialties.
+     * Example: index.php?page=map-data&specialty=3&types[]=clinic&governorate=Tunis   (specialty = id of a specialty)
      * "Near me": &lat=36.8&lng=10.18&radius=25[&emergency=1] -> nearest first, with the distance.
      */
     public function data(): void
     {
         $filters = [
             'publicOnly' => true,
-            'specialty' => mb_substr(trim((string)($_GET['specialty'] ?? '')), 0, 60),
+            'specialtyId' => $this->idFrom($_GET, 'specialty'),
+            'withSpecialties' => true,   // facility JOIN facility_specialty JOIN specialty
             'types' => is_array($_GET['types'] ?? null) ? array_map('strval', $_GET['types']) : [],
             'governorate' => (string)($_GET['governorate'] ?? ''),
             'city' => mb_substr(trim((string)($_GET['city'] ?? '')), 0, 80),
@@ -77,26 +79,16 @@ final class MapController extends Controller
 
         $facilities = $errors === [] ? $this->searchFacilities($filters) : [];
 
-        // Doctors of these facilities, in ONE query (doctor JOIN facility), grouped by facility.
-        $doctorsByFacility = [];
-        if ($facilities !== []) {
-            $ids = array_map(fn (Facility $facility): int => $facility->getId(), $facilities);
-            foreach ($this->searchDoctors(['publicOnly' => true, 'facilityIds' => $ids]) as $doctor) {
-                $doctorsByFacility[$doctor->getFacilityId()][] = $doctor;
-            }
-        }
-
         $result = [];
         foreach ($facilities as $facility) {
-            $doctors = [];
-            foreach ($doctorsByFacility[$facility->getId()] ?? [] as $doctor) {
-                $doctors[] = [
-                    'name' => $doctor->fullName(),
-                    'specialty' => $doctor->getSpecialty(),
-                    'phone' => $doctor->getPhone(),
-                    'email' => $doctor->getEmail(),
-                    // true when this doctor is the reason the facility matches the specialty search
-                    'match' => $filters['specialty'] !== '' && mb_stripos($doctor->getSpecialty(), $filters['specialty']) !== false,
+            $specialties = [];
+            foreach ($facility->getSpecialties() as $specialty) {
+                $specialties[] = [
+                    'id' => $specialty->getId(),
+                    'name' => $specialty->getName(),
+                    'category' => $specialty->categoryLabel(),
+                    // true when this specialty is the one the visitor searched for
+                    'match' => $specialty->getId() === $filters['specialtyId'],
                 ];
             }
             $result[] = [
@@ -113,7 +105,7 @@ final class MapController extends Controller
                 'emergency' => $facility->hasEmergency(),
                 'isDemo' => $facility->isDemo(),
                 'distance' => $facility->getDistanceKm() !== null ? format_distance($facility->getDistanceKm()) : null,
-                'doctors' => $doctors,
+                'specialties' => $specialties,
             ];
         }
 
@@ -121,7 +113,7 @@ final class MapController extends Controller
         echo json_encode(['count' => count($result), 'near' => $near, 'errors' => $errors, 'facilities' => $result], JSON_UNESCAPED_UNICODE);
     }
 
-    /** Page of one facility with its doctors (index.php?page=facility&id=...). */
+    /** Page of one facility with its specialties (index.php?page=facility&id=...). */
     public function show(): void
     {
         $facility = $this->findFacility($this->idFrom($_GET));
@@ -142,7 +134,6 @@ final class MapController extends Controller
 
         $this->render('front/facility', [
             'facility' => $facility,
-            'doctors' => $this->searchDoctors(['publicOnly' => true, 'facilityId' => $facility->getId()]),
             'tile' => $mapConfig['providers']['streets'],
         ]);
     }

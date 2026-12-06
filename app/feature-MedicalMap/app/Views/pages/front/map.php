@@ -1,5 +1,6 @@
 <?php
-/** @var list<string> $specialties */
+/** @var list<Specialty> $specialties   with the number of public facilities offering each one */
+/** @var int $selectedSpecialty          id given in the URL (?specialty=), 0 = none */
 /** @var array<string, string> $types               type value => label */
 /** @var array<string, array{0: float, 1: float}> $governorates   name => [lat, lng] */
 /** @var array<string, list<string>> $citiesByGovernorate */
@@ -24,13 +25,13 @@ $jsConfig = [
     <div class="sp-page-header__copy">
       <p class="medmap-eyebrow">Tunisia · 24 governorates</p>
       <h1>Find care near you</h1>
-      <p>Hospitals, clinics, donation centers and their doctors, across Tunisia.</p>
+      <p>Hospitals, clinics and donation centers across Tunisia, and the specialties they offer.</p>
     </div>
   </header>
 
   <div class="sp-alert sp-alert--warn mb-4" role="note">
     <span aria-hidden="true">●</span>
-    <div><strong>Demonstration data.</strong> The facilities and doctors shown here are fictional samples, not real establishments or practitioners.</div>
+    <div><strong>Demonstration data.</strong> The facilities shown here are fictional samples, not real establishments.</div>
   </div>
 
   <!-- ===== Filters ===== -->
@@ -38,11 +39,13 @@ $jsConfig = [
     <div class="sp-card__body">
       <div class="row g-3 align-items-end">
         <div class="col-md-6 col-xl-3 sp-field">
-          <label for="filterSpecialty">Doctor specialty</label>
-          <input class="sp-input" id="filterSpecialty" name="specialty" list="specialtyList" maxlength="60" placeholder="e.g. Dermatology">
-          <datalist id="specialtyList">
-            <?php foreach ($specialties as $specialty): ?><option value="<?= e($specialty) ?>"></option><?php endforeach; ?>
-          </datalist>
+          <label for="filterSpecialty">Specialty</label>
+          <select class="sp-select" id="filterSpecialty" name="specialty">
+            <option value="">All specialties</option>
+            <?php foreach ($specialties as $specialty): ?>
+              <option value="<?= (int)$specialty->getId() ?>" <?= $selectedSpecialty === $specialty->getId() ? 'selected' : '' ?>><?= e($specialty->getName()) ?> (<?= (int)$specialty->getFacilityCount() ?>)</option>
+            <?php endforeach; ?>
+          </select>
         </div>
         <div class="col-md-6 col-xl-3 sp-field">
           <label for="filterGovernorate">Governorate</label>
