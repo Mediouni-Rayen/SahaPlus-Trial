@@ -1,99 +1,118 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 640" font-family="Arial, Helvetica, sans-serif">
-  <rect width="1210" height="640" fill="#ffffff"/>
-  <text x="605" y="28" text-anchor="middle" font-size="20" font-weight="bold" fill="#0b3d2e">Saha+ – Medical Map · Class Diagram (app/Models)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 700" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1240" height="700" fill="#ffffff"/>
+  <text x="620" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#0b3d2e">Saha+ – Medical Map · Class Diagram (app/Models)</text>
+  <text x="620" y="52" text-anchor="middle" font-size="12" fill="#555">Facility (*) ── (*) Specialty, through the link table facility_specialty</text>
 
   <!-- ===== Facility ===== -->
   <g>
-    <rect x="40" y="60" width="330" height="442" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
-    <path d="M40 94 V66 a6 6 0 0 1 6 -6 H364 a6 6 0 0 1 6 6 V94 Z" fill="#14a05f" stroke="#0b3d2e" stroke-width="1.5"/>
-    <text x="205" y="83" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Facility</text>
+    <rect x="30" y="75" width="360" height="560" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
+    <path d="M30 109 V81 a6 6 0 0 1 6 -6 H384 a6 6 0 0 1 6 6 V109 Z" fill="#14a05f" stroke="#0b3d2e" stroke-width="1.5"/>
+    <text x="210" y="98" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Facility</text>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
-      <text x="52" y="116">-id: int</text>
-      <text x="52" y="136">-name: string</text>
-      <text x="52" y="156">-type: FacilityType</text>
-      <text x="52" y="176">-address: string</text>
-      <text x="52" y="196">-city: string</text>
-      <text x="52" y="216">-governorate: string // 1 of 24</text>
-      <text x="52" y="236">-latitude: float</text>
-      <text x="52" y="256">-longitude: float</text>
-      <text x="52" y="276">-phone: ?string</text>
-      <text x="52" y="296">-emergencyStatus: bool</text>
-      <text x="52" y="316">-isDemo: bool</text>
+      <text x="42" y="130">-id: int</text>
+      <text x="42" y="148">-name: string</text>
+      <text x="42" y="166">-type: string // see TYPES</text>
+      <text x="42" y="184">-address: string</text>
+      <text x="42" y="202">-city: string</text>
+      <text x="42" y="220">-governorate: string // 1 of 24</text>
+      <text x="42" y="238">-latitude: float</text>
+      <text x="42" y="256">-longitude: float</text>
+      <text x="42" y="274">-phone: ?string</text>
+      <text x="42" y="292">-emergencyStatus: bool</text>
+      <text x="42" y="310">-isDemo: bool</text>
+      <text x="42" y="328">-status: Status</text>
+      <text x="42" y="346">-submittedBy: ?int</text>
+      <text x="42" y="364">-rejectionReason: ?string</text>
+      <text x="42" y="382">-createdAt: string</text>
+      <text x="42" y="400">-specialties: Specialty[]</text>
+      <text x="42" y="418">-distanceKm: ?float // "near me"</text>
     </g>
-    <line x1="40" y1="328" x2="370" y2="328" stroke="#0b3d2e" stroke-width="1"/>
-    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21" text-decoration="underline">
-      <text x="52" y="348">+fromArray(row: array): Facility</text>
-    </g>
+    <line x1="30" y1="430" x2="390" y2="430" stroke="#0b3d2e" stroke-width="1"/>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
-      <text x="52" y="368">+getXxx() / +setXxx(value)</text>
-      <text x="52" y="388">   for every attribute</text>
-      <text x="52" y="408">+hasEmergency(): bool</text>
-      <text x="52" y="428">+isDemo(): bool</text>
-      <text x="52" y="448">+toFormData(): array</text>
-      <text x="52" y="468">+typeLabel(): string</text>
+      <text x="42" y="450">+getters / setters()</text>
+      <text x="42" y="468">+getSpecialties(): Specialty[]</text>
+      <text x="42" y="486">+setSpecialties(list: Specialty[]): void</text>
+      <text x="42" y="504">+getSpecialtyIds(): int[]</text>
+      <text x="42" y="522">+typeLabel(): string</text>
+      <text x="42" y="540">+isApproved(): bool</text>
+      <text x="42" y="558">+toFormData(): array</text>
+      <text x="42" y="576">+fromArray(row: array): Facility «static»</text>
+      <text x="42" y="600" fill="#555">TYPES, TYPES_WITH_EMERGENCY,</text>
+      <text x="42" y="616" fill="#555">TYPES_WITH_SPECIALTIES «const»</text>
     </g>
   </g>
 
-  <!-- ===== Doctor ===== -->
+  <!-- ===== Specialty ===== -->
   <g>
-    <rect x="840" y="60" width="330" height="340" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
-    <path d="M840 94 V66 a6 6 0 0 1 6 -6 H1164 a6 6 0 0 1 6 6 V94 Z" fill="#14a05f" stroke="#0b3d2e" stroke-width="1.5"/>
-    <text x="1005" y="83" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Doctor</text>
+    <rect x="850" y="75" width="360" height="330" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
+    <path d="M850 109 V81 a6 6 0 0 1 6 -6 H1204 a6 6 0 0 1 6 6 V109 Z" fill="#14a05f" stroke="#0b3d2e" stroke-width="1.5"/>
+    <text x="1030" y="98" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Specialty</text>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
-      <text x="852" y="116">-id: int</text>
-      <text x="852" y="136">-firstName: string</text>
-      <text x="852" y="156">-lastName: string</text>
-      <text x="852" y="176">-specialty: string</text>
-      <text x="852" y="196">-phone: ?string</text>
-      <text x="852" y="216">-email: ?string</text>
-      <text x="852" y="236">-facilityId: int</text>
+      <text x="862" y="130">-id: int</text>
+      <text x="862" y="148">-name: string // unique</text>
+      <text x="862" y="166">-description: ?string</text>
+      <text x="862" y="184">-category: string</text>
+      <text x="862" y="202">   // medical|surgical|diagnostic|emergency</text>
+      <text x="862" y="220">-createdAt: string</text>
+      <text x="862" y="238">-facilityCount: int // LEFT JOIN</text>
     </g>
-    <line x1="840" y1="248" x2="1170" y2="248" stroke="#0b3d2e" stroke-width="1"/>
-    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21" text-decoration="underline">
-      <text x="852" y="268">+fromArray(row: array): Doctor</text>
-    </g>
+    <line x1="850" y1="250" x2="1210" y2="250" stroke="#0b3d2e" stroke-width="1"/>
     <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
-      <text x="852" y="288">+getXxx() / +setXxx(value)</text>
-      <text x="852" y="308">   for every attribute</text>
-      <text x="852" y="328">+toFormData(): array</text>
-      <text x="852" y="348">+fullName(): string</text>
+      <text x="862" y="270">+getters / setters()</text>
+      <text x="862" y="288">+getFacilityCount(): int</text>
+      <text x="862" y="306">+categoryLabel(): string</text>
+      <text x="862" y="324">+toFormData(): array</text>
+      <text x="862" y="342">+fromArray(row: array): Specialty «static»</text>
+      <text x="862" y="366" fill="#555">CATEGORIES «const»</text>
     </g>
   </g>
 
-  <!-- ===== Association Facility 1 — 0..* Doctor ===== -->
-  <line x1="370" y1="150" x2="840" y2="150" stroke="#0b3d2e" stroke-width="1.5"/>
-  <text x="605" y="141" text-anchor="middle" font-size="12" font-style="italic" fill="#1b2a21">employs</text>
-  <text x="380" y="168" font-size="12" fill="#1b2a21">1</text>
-  <text x="806" y="168" font-size="12" fill="#1b2a21">0..*</text>
-
-  <!-- ===== FacilityType enumeration ===== -->
-  <g transform="translate(400 -200)">
-    <rect x="40" y="450" width="330" height="130" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
-    <path d="M40 496 V456 a6 6 0 0 1 6 -6 H364 a6 6 0 0 1 6 6 V496 Z" fill="#f0a202" stroke="#0b3d2e" stroke-width="1.5"/>
-    <text x="205" y="467" text-anchor="middle" font-size="11" fill="#1b2a21">«enumeration»</text>
-    <text x="205" y="487" text-anchor="middle" font-size="15" font-weight="bold" fill="#1b2a21">FacilityType</text>
-    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
-      <text x="52" y="518">HOSPITAL</text>
-      <text x="52" y="538">CLINIC</text>
-      <text x="52" y="558">DONATION_CENTER</text>
-    </g>
+  <!-- ===== Association Facility * — * Specialty ===== -->
+  <line x1="390" y1="240" x2="850" y2="240" stroke="#0b3d2e" stroke-width="1.6"/>
+  <text x="402" y="232" font-size="14" font-weight="bold" fill="#0b3d2e">0..*</text>
+  <text x="808" y="232" font-size="14" font-weight="bold" fill="#0b3d2e">0..*</text>
+  <text x="620" y="228" text-anchor="middle" font-size="13" font-style="italic" fill="#0b3d2e">offers ▶</text>
+  <!-- link table, shown as an association class -->
+  <line x1="620" y1="240" x2="620" y2="290" stroke="#0b3d2e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="505" y="290" width="230" height="74" rx="6" fill="#f1f8f3" stroke="#0b3d2e" stroke-width="1.2"/>
+  <text x="620" y="310" text-anchor="middle" font-size="13" font-weight="bold" fill="#0b3d2e">facility_specialty</text>
+  <g font-family="Courier New, monospace" font-size="11.5" fill="#1b2a21">
+    <text x="517" y="332">facility_id → facility.id</text>
+    <text x="517" y="350">specialty_id → specialty.id</text>
   </g>
+  <text x="620" y="384" text-anchor="middle" font-size="11" fill="#555">primary key (facility_id, specialty_id)</text>
+  <text x="620" y="400" text-anchor="middle" font-size="11" fill="#555">CASCADE on facility · RESTRICT on specialty</text>
 
-  <!-- ===== Notes ===== -->
+  <!-- ===== Status (enum) ===== -->
   <g>
-    <rect x="840" y="410" width="330" height="170" rx="6" fill="#fdf6dc" stroke="#e0a100" stroke-width="1.5" stroke-dasharray="5 3"/>
-    <text x="852" y="432" font-size="12" font-weight="bold" fill="#1b2a21">Notes</text>
-    <g font-size="12" fill="#1b2a21">
-      <text x="852" y="452">• Scope is Tunisia only: latitude / longitude must</text>
-      <text x="852" y="468">  fall inside Tunisia and governorate is one of the</text>
-      <text x="852" y="484">  24 Tunisian governorates.</text>
-      <text x="852" y="504">• A doctor belongs to exactly one facility;</text>
-      <text x="852" y="520">  a facility has zero or many doctors.</text>
-      <text x="852" y="540">• isDemo marks fictional sample data, kept apart</text>
-      <text x="852" y="556">  from verified real-world data.</text>
-      <text x="852" y="572">• Models hold data only; SQL (PDO) is in controllers.</text>
+    <rect x="470" y="440" width="300" height="150" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
+    <path d="M470 474 V446 a6 6 0 0 1 6 -6 H764 a6 6 0 0 1 6 6 V474 Z" fill="#3a7d5c" stroke="#0b3d2e" stroke-width="1.5"/>
+    <text x="620" y="463" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">«enum» Status</text>
+    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
+      <text x="482" y="494">Pending | Approved | Rejected</text>
+      <text x="482" y="520">+label(): string</text>
+      <text x="482" y="538">+badgeClass(): string</text>
+      <text x="482" y="556">+isEditableByAuthor(): bool</text>
+    </g>
+  </g>
+  <line x1="390" y1="510" x2="470" y2="510" stroke="#0b3d2e" stroke-width="1.2"/>
+  <text x="402" y="503" font-size="11" fill="#0b3d2e">status</text>
+
+  <!-- ===== Governorate ===== -->
+  <g>
+    <rect x="850" y="440" width="360" height="175" rx="6" fill="#ffffff" stroke="#0b3d2e" stroke-width="1.5"/>
+    <path d="M850 474 V446 a6 6 0 0 1 6 -6 H1204 a6 6 0 0 1 6 6 V474 Z" fill="#3a7d5c" stroke="#0b3d2e" stroke-width="1.5"/>
+    <text x="1030" y="463" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">Governorate «utility»</text>
+    <g font-family="Courier New, monospace" font-size="12" fill="#1b2a21">
+      <text x="862" y="494">LAT_MIN, LAT_MAX, LNG_MIN, LNG_MAX</text>
+      <text x="862" y="512">-LIST: the 24 governorates «const»</text>
+      <text x="862" y="536">+names(): string[] «static»</text>
+      <text x="862" y="554">+exists(name): bool «static»</text>
+      <text x="862" y="572">+center(name): ?array «static»</text>
+      <text x="862" y="590">+isInsideTunisia(lat, lng): bool «static»</text>
     </g>
   </g>
 
-  <text x="605" y="620" text-anchor="middle" font-size="11" fill="#44574b">PW – 2A8 · Esprit School of Engineering – Tunisia · Academic Year 2026–2027 · underlined = static method</text>
+  <text x="620" y="670" text-anchor="middle" font-size="11" fill="#555">Models hold the data only (private attributes, getters/setters, fromArray). The SQL is in the controllers (traits FacilityQueries, SpecialtyQueries).</text>
+  <text x="620" y="688" text-anchor="middle" font-size="11" fill="#555">PW – 2A8 · Esprit School of Engineering – Tunisia · Academic Year 2026–2027</text>
 </svg>

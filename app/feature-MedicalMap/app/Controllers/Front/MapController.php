@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
 
-/** Front Office: the public Medical Map page and the data it loads. */
+/** Front Office: the public map, the data it loads, and the page of one facility. */
 final class MapController extends Controller
 {
+    use FacilityQueries;
+    use SpecialtyQueries;
+
     protected string $layout = 'layout_front';
     protected string $page = 'health-map';      // key of "Health Map" in shared/config/menu.php
     protected string $title = 'Medical Map';
@@ -22,51 +25,70 @@ final class MapController extends Controller
         }
 
         $this->render('front/map', [
-            'specialties' => Doctor::SPECIALTIES,
+            'specialties' => $this->searchSpecialties(['publicOnly' => true]),
+            'selectedSpecialty' => $this->idFrom($_GET, 'specialty'),   // ?specialty=ID opens the map on this specialty
             'types' => Facility::TYPES,
             'governorates' => $governorates,
             'citiesByGovernorate' => $this->citiesByGovernorate(),
             'mapConfig' => require __DIR__ . '/../../../config/map.php',
             'dataUrl' => base_url('index.php?page=map-data'),
+            'facilityUrl' => base_url('index.php?page=facility&id='),
+            'nearDefaultRadius' => (int)rule('near_default_radius_km'),
+            'nearMaxRadius' => (int)rule('near_max_radius_km'),
         ]);
     }
 
     /**
-     * JSON answer for the map: the facilities matching the filters, each with its doctors.
-     * Example: index.php?page=map-data&specialty=Dermatology&types[]=clinic&governorate=Tunis
+     * JSON answer for the map: the APPROVED facilities matching the filters, each with its specialties.
+     * Example: index.php?page=map-data&specialty=3&types[]=clinic&governorate=Tunis   (specialty = id of a specialty)
+     * "Near me": &lat=36.8&lng=10.18&radius=25[&emergency=1] -> nearest first, with the distance.
      */
     public function data(): void
     {
-        $specialty = trim((string)($_GET['specialty'] ?? ''));
-        $governorate = (string)($_GET['governorate'] ?? '');
         $filters = [
-            'specialty' => mb_substr($specialty, 0, 60),
+            'publicOnly' => true,
+            'specialtyId' => $this->idFrom($_GET, 'specialty'),
+            'withSpecialties' => true,   // facility JOIN facility_specialty JOIN specialty
             'types' => is_array($_GET['types'] ?? null) ? array_map('strval', $_GET['types']) : [],
-            'governorate' => $governorate,
+            'governorate' => (string)($_GET['governorate'] ?? ''),
             'city' => mb_substr(trim((string)($_GET['city'] ?? '')), 0, 80),
+            'emergency' => !empty($_GET['emergency']),
         ];
+        $errors = [];
 
         // A place that is not one of the 24 governorates gives no result at all (Tunisia only).
-        $knownPlace = $governorate === '' || Governorate::exists($governorate);
-        $facilities = $knownPlace ? $this->searchFacilities($filters) : [];
-
-        // Group the doctors by facility: [facilityId => list of doctors]
-        $doctorsByFacility = [];
-        foreach ($this->allDoctors() as $doctor) {
-            $doctorsByFacility[$doctor->getFacilityId()][] = $doctor;
+        if ($filters['governorate'] !== '' && !Governorate::exists($filters['governorate'])) {
+            $errors[] = 'Unknown governorate.';
         }
+
+        // "Near me" (advanced business rule): the point must be in Tunisia and the radius reasonable.
+        $near = null;
+        if (isset($_GET['lat'], $_GET['lng']) && $_GET['lat'] !== '' && $_GET['lng'] !== '') {
+            $latitude = filter_var($_GET['lat'], FILTER_VALIDATE_FLOAT);
+            $longitude = filter_var($_GET['lng'], FILTER_VALIDATE_FLOAT);
+            $radius = filter_var($_GET['radius'] ?? rule('near_default_radius_km'), FILTER_VALIDATE_FLOAT);
+            if ($latitude === false || $longitude === false || !Governorate::isInsideTunisia($latitude, $longitude)) {
+                $errors[] = 'Your position is outside Tunisia: the "near me" search only works inside the country.';
+            } elseif ($radius === false || $radius < 1 || $radius > rule('near_max_radius_km')) {
+                $errors[] = 'Choose a distance between 1 and ' . rule('near_max_radius_km') . ' km.';
+            } else {
+                $near = [$latitude, $longitude];
+                $filters += ['near' => $near, 'radiusKm' => $radius, 'limit' => (int)rule('near_max_results')];
+            }
+        }
+
+        $facilities = $errors === [] ? $this->searchFacilities($filters) : [];
 
         $result = [];
         foreach ($facilities as $facility) {
-            $doctors = [];
-            foreach ($doctorsByFacility[$facility->getId()] ?? [] as $doctor) {
-                $doctors[] = [
-                    'name' => $doctor->fullName(),
-                    'specialty' => $doctor->getSpecialty(),
-                    'phone' => $doctor->getPhone(),
-                    'email' => $doctor->getEmail(),
-                    // true when this doctor is the reason the facility matches the specialty search
-                    'match' => $filters['specialty'] !== '' && mb_stripos($doctor->getSpecialty(), $filters['specialty']) !== false,
+            $specialties = [];
+            foreach ($facility->getSpecialties() as $specialty) {
+                $specialties[] = [
+                    'id' => $specialty->getId(),
+                    'name' => $specialty->getName(),
+                    'category' => $specialty->categoryLabel(),
+                    // true when this specialty is the one the visitor searched for
+                    'match' => $specialty->getId() === $filters['specialtyId'],
                 ];
             }
             $result[] = [
@@ -82,79 +104,38 @@ final class MapController extends Controller
                 'phone' => $facility->getPhone(),
                 'emergency' => $facility->hasEmergency(),
                 'isDemo' => $facility->isDemo(),
-                'doctors' => $doctors,
+                'distance' => $facility->getDistanceKm() !== null ? format_distance($facility->getDistanceKm()) : null,
+                'specialties' => $specialties,
             ];
         }
 
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['count' => count($result), 'facilities' => $result], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['count' => count($result), 'near' => $near, 'errors' => $errors, 'facilities' => $result], JSON_UNESCAPED_UNICODE);
     }
 
-    /**
-     * Facilities matching the visitor's filters. Every filter is optional and they combine (AND).
-     *
-     * @param array{specialty?: string, types?: list<string>, governorate?: string, city?: string} $filters
-     * @return list<Facility>
-     */
-    private function searchFacilities(array $filters): array
+    /** Page of one facility with its specialties (index.php?page=facility&id=...). */
+    public function show(): void
     {
-        $sql = 'SELECT DISTINCT f.* FROM facility f';
-        $params = [];
-
-        // Specialty: keep only the facilities that have at least one doctor with this specialty.
-        $specialty = trim((string)($filters['specialty'] ?? ''));
-        if ($specialty !== '') {
-            $sql .= ' JOIN doctor d ON d.facility_id = f.id AND d.specialty LIKE :specialty';
-            $params['specialty'] = '%' . addcslashes($specialty, '%_\\') . '%';
+        $facility = $this->findFacility($this->idFrom($_GET));
+        $user = $this->currentUser();
+        // A facility that is not approved yet is visible only to its author and to administrators.
+        $canSee = $facility !== null && ($facility->isApproved()
+            || ($user !== null && ($user['role'] === 'admin' || $user['id'] === $facility->getSubmittedBy())));
+        if (!$canSee) {
+            http_response_code(404);
+            $this->title = 'Facility not found';
+            $this->render('front/not_found', ['message' => 'This facility does not exist or is not public yet.']);
+            return;
         }
 
-        // Tunisia only: even if a wrong row existed, it would never be returned.
-        $where = ['f.latitude BETWEEN :lat_min AND :lat_max', 'f.longitude BETWEEN :lng_min AND :lng_max'];
-        $params += [
-            'lat_min' => Governorate::LAT_MIN, 'lat_max' => Governorate::LAT_MAX,
-            'lng_min' => Governorate::LNG_MIN, 'lng_max' => Governorate::LNG_MAX,
-        ];
+        $this->title = $facility->getName();
+        $this->scripts = ['assets/js/facility.js'];
+        $mapConfig = require __DIR__ . '/../../../config/map.php';
 
-        // Facility types: only known types are accepted.
-        $types = array_values(array_intersect((array)($filters['types'] ?? []), array_keys(Facility::TYPES)));
-        if ($types !== []) {
-            $placeholders = [];
-            foreach ($types as $index => $type) {
-                $placeholders[] = ':type' . $index;
-                $params['type' . $index] = $type;
-            }
-            $where[] = 'f.type IN (' . implode(', ', $placeholders) . ')';
-        }
-
-        $governorate = (string)($filters['governorate'] ?? '');
-        if ($governorate !== '') {
-            $where[] = 'f.governorate = :governorate';
-            $params['governorate'] = $governorate;
-        }
-
-        $city = trim((string)($filters['city'] ?? ''));
-        if ($city !== '') {
-            $where[] = 'f.city = :city';
-            $params['city'] = $city;
-        }
-
-        $sql .= ' WHERE ' . implode(' AND ', $where) . ' ORDER BY f.governorate, f.name';
-        $statement = $this->db()->prepare($sql);
-        $statement->execute($params);
-        return array_map([Facility::class, 'fromArray'], $statement->fetchAll());
-    }
-
-    /** @return array<string, list<string>> governorate => cities that have at least one facility */
-    private function citiesByGovernorate(): array
-    {
-        $rows = $this->db()
-            ->query('SELECT DISTINCT governorate, city FROM facility ORDER BY governorate, city')
-            ->fetchAll();
-        $cities = [];
-        foreach ($rows as $row) {
-            $cities[(string)$row['governorate']][] = (string)$row['city'];
-        }
-        return $cities;
+        $this->render('front/facility', [
+            'facility' => $facility,
+            'tile' => $mapConfig['providers']['streets'],
+        ]);
     }
 
     /**
@@ -165,8 +146,7 @@ final class MapController extends Controller
     {
         $module = (string)(filter_input(INPUT_GET, 'module', FILTER_UNSAFE_RAW) ?: '');
         if ($module === 'health-map') {
-            header('Location: ' . base_url('index.php?page=map'));
-            return;
+            $this->redirect('map');
         }
         $this->page = $module;
         $this->title = 'Coming soon';

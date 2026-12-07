@@ -60,7 +60,8 @@
     const emptyState = document.getElementById('assistantEmptyState');
     const sendButton = document.getElementById('sendButton');
     const history = [];
-    const persist = () => { try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch (_) { /* Storage may be unavailable in private contexts. */ } };
+    const accountHistory = messages.dataset.accountHistory === '1';
+    const persist = () => { if (accountHistory) return; try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch (_) { /* Storage may be unavailable in private contexts. */ } };
     const addText = (parent, tag, text, className = '') => {
       const node = document.createElement(tag);
       if (className) node.className = className;
@@ -124,8 +125,11 @@
       messages.appendChild(article); messages.scrollTop = messages.scrollHeight;
       if (save) { history.push({ role: 'assistant', reply }); persist(); }
     };
+    if (accountHistory) { try { sessionStorage.removeItem(storageKey); } catch (_) { /* Account history comes from the server. */ } }
     try {
-      const stored = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+      const stored = accountHistory
+        ? JSON.parse(messages.dataset.initialHistory || '[]')
+        : JSON.parse(sessionStorage.getItem(storageKey) || '[]');
       if (Array.isArray(stored)) stored.forEach((item) => {
         if (item && item.role === 'user' && typeof item.text === 'string') { history.push(item); appendUser(item.text, false); }
         else if (item && item.role === 'assistant' && item.reply && ['neutral', 'outside', 'medical'].includes(item.reply.kind) && typeof item.reply.answer === 'string') { history.push(item); appendAssistant(item.reply, false); }
@@ -161,7 +165,7 @@
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 132)}px`; sendButton.disabled = !input.value.trim(); });
     messages.addEventListener('click', (event) => { const button = event.target.closest('[data-question]'); if (button) send(button.dataset.question); });
     document.querySelectorAll('[data-question]:not(#assistantMessages [data-question])').forEach((button) => button.addEventListener('click', () => send(button.dataset.question)));
-    document.getElementById('clearConversation').addEventListener('click', () => { if (busy) return; startNewConversation = true; messages.replaceChildren(emptyState); history.length = 0; chat.classList.remove('has-started'); emptyState.classList.remove('is-hidden'); try { sessionStorage.removeItem(storageKey); } catch (_) { /* Storage unavailable. */ } input.focus(); });
+    document.getElementById('clearConversation').addEventListener('click', () => { if (busy) return; startNewConversation = true; messages.replaceChildren(emptyState); history.length = 0; chat.classList.remove('has-started'); emptyState.classList.remove('is-hidden'); if (!accountHistory) { try { sessionStorage.removeItem(storageKey); } catch (_) { /* Storage unavailable. */ } } input.focus(); });
   }
 
   const infoCards = document.querySelectorAll('.assistant-aside details.info-card');

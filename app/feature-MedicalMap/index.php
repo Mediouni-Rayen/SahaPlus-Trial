@@ -32,12 +32,15 @@ require_once __DIR__ . '/../shared/auth/guard.php';
 saha_session_start();   // also used by the Back Office for confirmation messages and form protection
 
 require_once __DIR__ . '/../shared/helpers.php';   // navActive(), e()
-require_once __DIR__ . '/app/helpers.php';         // is_tunisian_phone(), text_length()
+require_once __DIR__ . '/app/helpers.php';         // is_tunisian_phone(), text_length(), rule()
 require_once __DIR__ . '/app/Controllers/Controller.php';
-foreach (['Database', 'Governorate', 'Facility', 'Doctor'] as $model) {
+foreach (['Database', 'Status', 'Governorate', 'Facility', 'Specialty'] as $model) {
     require_once __DIR__ . '/app/Models/' . $model . '.php';
 }
-foreach (['Front/MapController', 'Back/FacilityAdminController', 'Back/DoctorAdminController'] as $controller) {
+require_once __DIR__ . '/app/Controllers/Traits/FacilityQueries.php';   // SQL + rules of the facility table
+require_once __DIR__ . '/app/Controllers/Traits/SpecialtyQueries.php';  // SQL + rules of the specialty table
+foreach (['Front/MapController', 'Front/SpecialtyDirectoryController', 'Front/ProposalController',
+          'Back/DashboardController', 'Back/FacilityAdminController', 'Back/SpecialtyAdminController'] as $controller) {
     require_once __DIR__ . '/app/Controllers/' . $controller . '.php';
 }
 
@@ -49,12 +52,16 @@ if (!isset($routes[$page])) {
     exit;
 }
 
-// Back Office pages are reserved to administrators (front office stays public)
-if ($page === 'dashboard' || str_starts_with($page, 'admin-')) {
-    saha_require_role('admin');
+[$class, $method, $access] = $routes[$page];
+
+// Access check of the page, done here once for every route (see app/routes.php).
+// The accounts and roles are the shared Saha+ ones (User module, shared/auth/guard.php).
+if ($access === 'admin') {
+    saha_require_role('admin');      // visitor -> login page; another role -> 403 page
+} elseif ($access === 'user') {
+    saha_require_login();            // visitor -> login page, then back here
 }
 
-[$class, $method] = $routes[$page];
 try {
     (new $class())->$method();
 } catch (PDOException $exception) {

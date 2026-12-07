@@ -20,7 +20,7 @@
         <button type="button" class="icon-button clear-button" id="clearConversation" title="Clear conversation" aria-label="Clear conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </header>
 
-      <div class="assistant-messages" id="assistantMessages" data-endpoint="<?= e(base_url('index.php?page=assistant-ask')) ?>" data-csrf="<?= e($csrf) ?>" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation">
+      <div class="assistant-messages" id="assistantMessages" data-endpoint="<?= e(base_url('index.php?page=assistant-ask')) ?>" data-csrf="<?= e($csrf) ?>" data-account-history="<?= $accountHistory ? '1' : '0' ?>" data-initial-history="<?= e(json_encode($initialHistory, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation">
         <div class="assistant-empty" id="assistantEmptyState">
           <div class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 160 130" fill="none"><path d="M30 103c13-15 31-22 51-22s39 7 50 22" stroke="#6f9a5b" stroke-width="2" stroke-linecap="round"/><path d="M49 78c-2-21 7-34 27-41 5 19-4 34-27 41Zm33-7c4-23 18-33 40-32-1 21-14 33-40 32Z" fill="#b7cfa8" stroke="#3f7a4a" stroke-width="1.5"/><path d="M80 91V49m0 24L61 59m19 7 24-16" stroke="#3f7a4a" stroke-width="2" stroke-linecap="round"/><circle cx="80" cy="89" r="31" stroke="#ece4d2" stroke-width="2" stroke-dasharray="3 6"/></svg></div>
           <h3>Start wherever you are.</h3><p>Ask a question, or choose a gentle place to begin.</p>

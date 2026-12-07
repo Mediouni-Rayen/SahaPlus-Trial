@@ -10,12 +10,18 @@
 $sharedBack = __DIR__ . '/../../../shared/app/Views/partials/back';
 
 // Links of the admin sidebar: [ 'SECTION' => [ page key => label ] ]
-$adminMenu = ['MEDICAL MAP' => ['admin-facilities' => 'Facilities', 'admin-doctors' => 'Doctors']];
+$adminMenu = ['MEDICAL MAP' => ['dashboard' => 'Dashboard', 'admin-facilities' => 'Facilities', 'admin-specialties' => 'Specialties']];
+$siteUrl = base_url('index.php?page=map');   // "Open the site" link
+$alertClass = ['danger' => 'sp-alert--danger', 'warning' => 'sp-alert--warn'];
 ?><!doctype html>
 <html lang="en">
 <head>
 <?php foreach (($externalStylesheets ?? []) as $url): ?>
 <link rel="stylesheet" href="<?= e($url) ?>">
+<?php endforeach; ?>
+<?php // Libraries first (e.g. Leaflet): the module scripts of head.php run after them (same "defer" order). ?>
+<?php foreach (($externalScripts ?? []) as $url): ?>
+<script src="<?= e($url) ?>" defer></script>
 <?php endforeach; ?>
 <?php require_once $sharedBack . '/head.php'; ?>
 </head>
@@ -25,7 +31,7 @@ $adminMenu = ['MEDICAL MAP' => ['admin-facilities' => 'Facilities', 'admin-docto
   <?php require_once $sharedBack . '/header.php'; ?>
   <div class="sp-content">
     <?php if (!empty($flash)): ?>
-      <div class="sp-alert <?= $flash['type'] === 'danger' ? 'sp-alert--danger' : '' ?> mb-4" role="status">
+      <div class="sp-alert <?= $alertClass[$flash['type']] ?? '' ?> mb-4" role="status">
         <span aria-hidden="true">●</span><div><?= e($flash['message']) ?></div>
       </div>
     <?php endif; ?>
@@ -33,9 +39,6 @@ $adminMenu = ['MEDICAL MAP' => ['admin-facilities' => 'Facilities', 'admin-docto
   </div>
   <?php require_once $sharedBack . '/footer.php'; ?>
 </main></div>
-<?php foreach (($externalScripts ?? []) as $url): ?>
-<script src="<?= e($url) ?>" defer></script>
-<?php endforeach; ?>
 <?php require_once $sharedBack . '/scripts.php'; ?>
 </body>
 </html>

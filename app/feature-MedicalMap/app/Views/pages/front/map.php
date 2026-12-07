@@ -1,14 +1,18 @@
 <?php
-/** @var list<string> $specialties */
+/** @var list<Specialty> $specialties   with the number of public facilities offering each one */
+/** @var int $selectedSpecialty          id given in the URL (?specialty=), 0 = none */
 /** @var array<string, string> $types               type value => label */
 /** @var array<string, array{0: float, 1: float}> $governorates   name => [lat, lng] */
 /** @var array<string, list<string>> $citiesByGovernorate */
 /** @var array $mapConfig                            content of config/map.php */
 /** @var string $dataUrl                             URL of the JSON endpoint */
+/** @var string $facilityUrl                         URL of a facility page, without the id */
+/** @var int $nearDefaultRadius  @var int $nearMaxRadius   "near me" radius (config/rules.php) */
 
 // Everything assets/js/map.js needs, passed once through a data attribute.
 $jsConfig = [
     'dataUrl' => $dataUrl,
+    'facilityUrl' => $facilityUrl,
     'bounds' => $mapConfig['bounds'],
     'defaultLayer' => $mapConfig['default'],
     'providers' => $mapConfig['providers'],
@@ -16,18 +20,18 @@ $jsConfig = [
     'cities' => $citiesByGovernorate,
 ];
 ?>
-<div class="container-fluid px-3 px-lg-5 py-4 py-lg-5 medmap">
+<div class="container-fluid px-3 px-lg-5 py-4 medmap">
   <header class="sp-page-header" data-sp-reveal>
     <div class="sp-page-header__copy">
       <p class="medmap-eyebrow">Tunisia · 24 governorates</p>
       <h1>Find care near you</h1>
-      <p>Hospitals, clinics, donation centers and their doctors, across Tunisia.</p>
+      <p>Hospitals, clinics and donation centers across Tunisia, and the specialties they offer.</p>
     </div>
   </header>
 
   <div class="sp-alert sp-alert--warn mb-4" role="note">
     <span aria-hidden="true">●</span>
-    <div><strong>Demonstration data.</strong> The facilities and doctors shown here are fictional samples, not real establishments or practitioners.</div>
+    <div><strong>Demonstration data.</strong> The facilities shown here are fictional samples, not real establishments.</div>
   </div>
 
   <!-- ===== Filters ===== -->
@@ -35,11 +39,13 @@ $jsConfig = [
     <div class="sp-card__body">
       <div class="row g-3 align-items-end">
         <div class="col-md-6 col-xl-3 sp-field">
-          <label for="filterSpecialty">Doctor specialty</label>
-          <input class="sp-input" id="filterSpecialty" name="specialty" list="specialtyList" maxlength="60" placeholder="e.g. Dermatology">
-          <datalist id="specialtyList">
-            <?php foreach ($specialties as $specialty): ?><option value="<?= e($specialty) ?>"></option><?php endforeach; ?>
-          </datalist>
+          <label for="filterSpecialty">Specialty</label>
+          <select class="sp-select" id="filterSpecialty" name="specialty">
+            <option value="">All specialties</option>
+            <?php foreach ($specialties as $specialty): ?>
+              <option value="<?= (int)$specialty->getId() ?>" <?= $selectedSpecialty === $specialty->getId() ? 'selected' : '' ?>><?= e($specialty->getName()) ?> (<?= (int)$specialty->getFacilityCount() ?>)</option>
+            <?php endforeach; ?>
+          </select>
         </div>
         <div class="col-md-6 col-xl-3 sp-field">
           <label for="filterGovernorate">Governorate</label>
@@ -63,6 +69,21 @@ $jsConfig = [
             </label>
           <?php endforeach; ?>
         </fieldset>
+      </div>
+      <!-- "Near me": nearest facilities first (distance computed by MySQL with the Haversine formula) -->
+      <div class="medmap-near mt-3">
+        <button class="sp-button sp-button--primary" type="button" id="medmapNearBtn">📍 Near me</button>
+        <label class="medmap-near__radius">within
+          <select class="sp-select" name="radius" id="medmapRadius" aria-label="Search radius">
+            <?php foreach ([5, 10, 25, 50, 100, $nearMaxRadius] as $km): ?>
+              <option value="<?= (int)$km ?>" <?= $km === $nearDefaultRadius ? 'selected' : '' ?>><?= (int)$km ?> km</option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label class="medmap-type"><input type="checkbox" name="emergency" value="1"><span class="medmap-dot" style="background:#c8453b" aria-hidden="true"></span>Emergency service only</label>
+        <input type="hidden" name="lat" id="medmapLat"><input type="hidden" name="lng" id="medmapLng">
+        <button class="sp-button sp-button--soft" type="button" id="medmapNearClear" hidden>Clear my position</button>
+        <span class="small text-muted" id="medmapNearHint">Uses your location, or click on the map to choose a point.</span>
       </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
         <p class="medmap-count mb-0" id="medmapCount" role="status" aria-live="polite">Loading facilities…</p>

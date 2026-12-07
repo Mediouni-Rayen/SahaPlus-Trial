@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 /**
  * Base controller (workshop pattern, same idea as the other Saha+ modules).
- *
- * render() runs the page view, keeps its HTML in $content, then includes the layout,
- * which assembles head / sidebar / header / content / footer / scripts.
+ * Every controller of the module EXTENDS this class (inheritance) and gets:
+ *   - render(): runs the page view, keeps its HTML in $content, then includes the layout;
+ *   - db(): the shared PDO connection;
+ *   - redirect(), flash(), csrfToken(), requirePost(), currentUser().
+ * The SQL of each table is in the traits FacilityQueries and SpecialtyQueries.
  */
 abstract class Controller
 {
@@ -20,9 +22,9 @@ abstract class Controller
 
     /** Extra CSS / JS files of this module (paths relative to the module folder). */
     protected array $stylesheets = [];
-    protected array $scripts = [];
+    protected array $scripts = ['assets/js/forms.js'];
 
-    /** Extra CSS / JS loaded from a CDN (full URLs), e.g. Leaflet. Used by the front layout. */
+    /** Extra CSS / JS loaded from a CDN (full URLs), e.g. Leaflet. */
     protected array $externalStylesheets = [];
     protected array $externalScripts = [];
 
@@ -48,7 +50,8 @@ abstract class Controller
         $GLOBALS['currentPage'] = $currentPage;   // read by navActive() in shared/helpers.php
 
         // 1) run the page view and capture its HTML
-        $csrf = $this->csrfToken();               // hidden field of the Back Office forms
+        $csrf = $this->csrfToken();               // hidden field of every form that changes data
+        $currentUser = $this->currentUser();      // logged-in Saha+ account, or null
         extract($data, EXTR_SKIP);
         ob_start();
         require $viewFile;
@@ -59,46 +62,33 @@ abstract class Controller
         require __DIR__ . '/../Views/' . $this->layout . '.php';
     }
 
-    /* ---------- Database: the SQL lives in the controllers (Models only hold the data) ---------- */
-
     /** The shared PDO connection (opened on first use). */
     protected function db(): PDO
     {
         return Database::connection();
     }
 
-    /** @return list<Facility> every facility, sorted by governorate then name */
-    protected function allFacilities(): array
+    /** The logged-in account (shared Saha+ accounts of the User module), or null for a visitor. */
+    protected function currentUser(): ?array
     {
-        $rows = $this->db()->query('SELECT * FROM facility ORDER BY governorate, name')->fetchAll();
-        return array_map([Facility::class, 'fromArray'], $rows);
+        return saha_current_user();
     }
 
-    protected function findFacility(int $id): ?Facility
+    /** Reads a positive integer id from GET or POST (0 when it is missing or not a number). */
+    protected function idFrom(array $source, string $key = 'id'): int
     {
-        $statement = $this->db()->prepare('SELECT * FROM facility WHERE id = :id');
-        $statement->execute(['id' => $id]);
-        $row = $statement->fetch();
-        return $row === false ? null : Facility::fromArray($row);
+        $value = filter_var($source[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $value === false ? 0 : (int)$value;
     }
-
-    /** @return list<Doctor> every doctor, sorted by name */
-    protected function allDoctors(): array
-    {
-        $rows = $this->db()->query('SELECT * FROM doctor ORDER BY last_name, first_name')->fetchAll();
-        return array_map([Doctor::class, 'fromArray'], $rows);
-    }
-
-    /* ---------- Helpers used by the Back Office controllers ---------- */
 
     /** Sends the browser to another page of the module and stops the script. */
-    protected function redirect(string $page): never
+    protected function redirect(string $page, array $params = []): never
     {
-        header('Location: ' . base_url('index.php?page=' . $page));
+        header('Location: ' . base_url('index.php?' . http_build_query(['page' => $page] + $params)));
         exit;
     }
 
-    /** Stores a message shown once on the next page ($type: 'success' or 'danger'). */
+    /** Stores a message shown once on the next page ($type: 'success', 'warning' or 'danger'). */
     protected function flash(string $type, string $message): void
     {
         $_SESSION['flash'] = ['type' => $type, 'message' => $message];
