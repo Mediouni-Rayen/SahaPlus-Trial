@@ -91,11 +91,11 @@ $isFiltered = ($symptomQuery !== '' || $symptomSeverity !== '') && $searchError 
     <div class="col-lg-5">
       <section class="sp-card atlas-figure" data-sp-reveal aria-label="Interactive 3D and 2D body atlas">
         <div class="atlas-figure__top">
-          <span class="small fw-semibold text-muted" id="atlasViewLabel">3D Interactive Atlas</span>
           <div class="atlas-mode-switch" role="group" aria-label="Atlas display mode">
-            <button type="button" class="atlas-mode-btn is-active" data-view-mode="3d" aria-pressed="true">3D Body</button>
+            <button type="button" class="atlas-mode-btn is-active" data-view-mode="3d" aria-pressed="true">3D Heatmap</button>
             <button type="button" class="atlas-mode-btn" data-view-mode="2d" aria-pressed="false">2D Map</button>
           </div>
+          <button type="button" class="atlas-3d-trigger" id="open3dExplorer">Full 3D Anatomy ↗</button>
         </div>
 
         <!-- Native Three.js 3D Interactive Body Stage -->
@@ -201,5 +201,31 @@ $isFiltered = ($symptomQuery !== '' || $symptomSeverity !== '') && $searchError 
         </div>
       </section>
     </div>
+  </div>
+</div>
+
+<!-- Fullscreen 3D Human Atlas Modal (BodyParts3D 4.0 · 2,234+ anatomical structures + Saha+ Organ Quick-Jump) -->
+<div class="atlas-3d-modal" id="atlas3dModal" role="dialog" aria-modal="true" aria-labelledby="atlas3dTitle" hidden>
+  <div class="atlas-3d-modal__panel">
+    <div class="atlas-3d-modal__bar">
+      <div>
+        <strong id="atlas3dTitle">Saha+ · 3D Human Atlas</strong>
+        <span class="atlas-3d-modal__credit"> · BodyParts3D 4.0 · English &amp; Arabic · 2,234+ structures</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a class="atlas-3d-modal__link" href="<?= e(base_url('assets/human-atlas/index.html')) ?>" target="_blank" rel="noopener">Open full page ↗</a>
+        <button type="button" class="atlas-3d-modal__close" id="close3dExplorer" aria-label="Close 3D Human Atlas">✕ Close</button>
+      </div>
+    </div>
+    <div class="atlas-3d-modal__organs" aria-label="Open Saha+ organ clinical page">
+      <span class="atlas-3d-modal__organs-label">Clinical pages:</span>
+      <?php foreach ($organs as $organ): ?>
+        <a class="atlas-3d-modal__organ-pill" href="<?= e(base_url('index.php?page=organ&slug=' . $organ->getSlug())) ?>"><?= e($organ->getName()) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <iframe class="atlas-3d-modal__frame" id="atlas3dFrame"
+            data-src="<?= e(base_url('assets/human-atlas/index.html')) ?>"
+            title="Saha+ 3D Human Atlas"
+            allow="fullscreen"></iframe>
   </div>
 </div>

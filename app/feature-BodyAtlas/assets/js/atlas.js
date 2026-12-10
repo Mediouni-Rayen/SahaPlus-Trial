@@ -90,6 +90,30 @@
         });
       });
 
+      // Fullscreen BodyParts3D 4.0 Human Atlas modal (lazy-loads iframe on first open)
+      const open3d = document.getElementById('open3dExplorer');
+      const close3d = document.getElementById('close3dExplorer');
+      const modal3d = document.getElementById('atlas3dModal');
+      const frame3d = document.getElementById('atlas3dFrame');
+
+      const set3dOpen = (show) => {
+        if (!modal3d) return;
+        modal3d.hidden = !show;
+        document.body.style.overflow = show ? 'hidden' : '';
+        if (show && frame3d && !frame3d.getAttribute('src')) {
+          frame3d.setAttribute('src', frame3d.dataset.src || '');
+        }
+      };
+
+      open3d?.addEventListener('click', () => set3dOpen(true));
+      close3d?.addEventListener('click', () => set3dOpen(false));
+      modal3d?.addEventListener('click', (event) => {
+        if (event.target === modal3d) set3dOpen(false);
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modal3d && !modal3d.hidden) set3dOpen(false);
+      });
+
       // Advanced Business Feature #1: Interactive 3D Multi-Organ Severity Heatmap
       const heatmapEl = document.getElementById('atlasHeatmap');
       if (heatmapEl) {

@@ -25,6 +25,24 @@
 
 .atlas-hint { margin: .75rem 0 0; color: var(--muted); font-size: .8rem; }
 
+/* Fullscreen BodyParts3D 4.0 Human Atlas trigger & Modal (fixed z-index above topbar) */
+.atlas-3d-trigger { padding: .36rem .85rem; border: 1px solid var(--forest-800); border-radius: var(--radius-pill); color: #fff; background: var(--forest-800); font-size: .78rem; font-weight: 700; cursor: pointer; transition: background var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.atlas-3d-trigger:hover { background: var(--moss-600, #3f7a4a); transform: translateY(-1px); }
+.atlas-3d-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(18, 48, 31, .62); backdrop-filter: blur(6px); }
+.atlas-3d-modal[hidden] { display: none; }
+.atlas-3d-modal__panel { display: flex; flex-direction: column; width: min(96vw, 1500px); height: 92vh; overflow: hidden; border: 1px solid #c8d6bd; border-radius: 18px; background: #f6f1e7; box-shadow: 0 24px 64px rgba(18, 48, 31, .35); }
+.atlas-3d-modal__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 1.15rem; color: #f6f1e7; background: #12301f; border-bottom: 1px solid #2b4736; }
+.atlas-3d-modal__credit { color: #b7cfa8; font-size: .8rem; }
+.atlas-3d-modal__link { color: #e4eddc; font-size: .82rem; font-weight: 600; text-decoration: none; padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(228, 237, 220, .35); }
+.atlas-3d-modal__link:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.atlas-3d-modal__close { padding: .35rem .85rem; border: 0; border-radius: 999px; color: #12301f; background: #e4eddc; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.atlas-3d-modal__close:hover { background: #fff; }
+.atlas-3d-modal__organs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .5rem 1.15rem; background: #edf3e6; border-bottom: 1px solid #d3ddc9; }
+.atlas-3d-modal__organs-label { font-size: .75rem; font-weight: 700; color: var(--forest-800); margin-right: .25rem; }
+.atlas-3d-modal__organ-pill { padding: .2rem .65rem; border-radius: 999px; border: 1px solid #bfd1b1; background: #fffdf7; color: var(--forest-800); font-size: .75rem; font-weight: 600; text-decoration: none; transition: all var(--duration-fast) var(--ease); }
+.atlas-3d-modal__organ-pill:hover { color: #fff; background: var(--forest-800); border-color: var(--forest-800); }
+.atlas-3d-modal__frame { flex: 1; width: 100%; height: 100%; border: 0; background: #f6f1e7; }
+
 /* Native 3D / 2D Interactive Body Atlas Viewer (Saha+ Botanical Theme) */
 .atlas-figure__top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: 0 .25rem; }
 .atlas-mode-switch { display: inline-flex; padding: .2rem; border: 1px solid #d3ddc9; border-radius: var(--radius-pill); background: #fffdf7; }
