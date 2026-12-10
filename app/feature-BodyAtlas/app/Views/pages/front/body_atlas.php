@@ -89,26 +89,58 @@ $isFiltered = ($symptomQuery !== '' || $symptomSeverity !== '') && $searchError 
 
   <div class="row g-4 align-items-start">
     <div class="col-lg-5">
-      <section class="sp-card atlas-figure" data-sp-reveal aria-label="Interactive body silhouette">
-        <div class="d-flex justify-content-between align-items-center mb-2 px-2">
-          <span class="small fw-semibold text-muted">2D Anatomical Atlas</span>
-          <button type="button" class="atlas-3d-trigger" id="open3dExplorer">Explore in 3D ↗</button>
+      <section class="sp-card atlas-figure" data-sp-reveal aria-label="Interactive 3D and 2D body atlas">
+        <div class="atlas-figure__top">
+          <span class="small fw-semibold text-muted" id="atlasViewLabel">3D Interactive Atlas</span>
+          <div class="atlas-mode-switch" role="group" aria-label="Atlas display mode">
+            <button type="button" class="atlas-mode-btn is-active" data-view-mode="3d" aria-pressed="true">3D Body</button>
+            <button type="button" class="atlas-mode-btn" data-view-mode="2d" aria-pressed="false">2D Map</button>
+          </div>
         </div>
-        <svg viewBox="0 0 300 600" class="atlas-svg" role="img" aria-labelledby="atlasSvgTitle">
-          <title id="atlasSvgTitle">Human body anatomy with clickable organs</title>
-          <?php $silhouetteIdPrefix = 'front'; require __DIR__ . '/../../partials/body_silhouette.php'; ?>
-          <?php foreach ($organs as $organ):
-              $x = $organ->getHotspotX();
-              $y = $organ->getHotspotY();
-          ?>
-            <a href="<?= e(base_url('index.php?page=organ&slug=' . $organ->getSlug())) ?>" class="atlas-hotspot"
-               data-system="<?= e($organ->getSystem()) ?>" data-organ="<?= e($organ->getSlug()) ?>" aria-label="<?= e($organ->getName()) ?>">
-              <circle class="atlas-hotspot__pulse" cx="<?= (int)$x ?>" cy="<?= (int)$y ?>" r="14"/>
-              <circle class="atlas-hotspot__dot" cx="<?= (int)$x ?>" cy="<?= (int)$y ?>" r="7"/>
-            </a>
-          <?php endforeach; ?>
-        </svg>
-        <p class="atlas-hint">Tip: hover a dot to see the organ name, click to open its page.</p>
+
+        <!-- Native Three.js 3D Interactive Body Stage -->
+        <div class="atlas3d-stage" id="atlas3dStage">
+          <div class="atlas3d-loading" aria-live="polite">Loading 3D anatomical viewer…</div>
+          <div class="atlas3d-canvas" aria-label="Interactive 3D human body with clickable organs"></div>
+          <div class="atlas3d-tooltip" hidden></div>
+
+          <div class="atlas3d-controls">
+            <div class="atlas3d-presets" role="group" aria-label="3D camera angles">
+              <button type="button" class="atlas3d-btn" data-3d-preset="front">Front</button>
+              <button type="button" class="atlas3d-btn" data-3d-preset="back">Back</button>
+              <button type="button" class="atlas3d-btn" data-3d-preset="left">Left</button>
+              <button type="button" class="atlas3d-btn" data-3d-preset="right">Right</button>
+              <button type="button" class="atlas3d-btn" data-3d-action="autorotate" aria-pressed="true">Rotate</button>
+              <button type="button" class="atlas3d-btn" data-3d-preset="reset">Reset</button>
+            </div>
+            <label class="atlas3d-xray" for="atlas3dXray">
+              <span>X-Ray</span>
+              <input type="range" id="atlas3dXray" min="10" max="70" value="34" aria-label="Body shell opacity">
+            </label>
+          </div>
+          <p class="atlas-hint">Drag to rotate 360° · Scroll to zoom · Click any glowing organ to inspect.</p>
+        </div>
+
+        <!-- 2D Anatomical SVG Silhouette (Fallback / 2D Mode) -->
+        <div class="atlas2d-stage" id="atlas2dStage" hidden>
+          <svg viewBox="0 0 300 600" class="atlas-svg" role="img" aria-labelledby="atlasSvgTitle">
+            <title id="atlasSvgTitle">Human body anatomy with clickable organs</title>
+            <?php $silhouetteIdPrefix = 'front'; require __DIR__ . '/../../partials/body_silhouette.php'; ?>
+            <?php foreach ($organs as $organ):
+                $x = $organ->getHotspotX();
+                $y = $organ->getHotspotY();
+            ?>
+              <a href="<?= e(base_url('index.php?page=organ&slug=' . $organ->getSlug())) ?>" class="atlas-hotspot"
+                 data-system="<?= e($organ->getSystem()) ?>" data-organ="<?= e($organ->getSlug()) ?>" aria-label="<?= e($organ->getName()) ?>">
+                <circle class="atlas-hotspot__pulse" cx="<?= (int)$x ?>" cy="<?= (int)$y ?>" r="14"/>
+                <circle class="atlas-hotspot__dot" cx="<?= (int)$x ?>" cy="<?= (int)$y ?>" r="7"/>
+              </a>
+            <?php endforeach; ?>
+          </svg>
+          <p class="atlas-hint">Tip: hover a dot to see the organ name, click to open its page.</p>
+        </div>
+
+        <script type="application/json" id="atlas3dData"><?= json_encode($atlas3dPayload ?? [], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
       </section>
     </div>
 
@@ -140,25 +172,5 @@ $isFiltered = ($symptomQuery !== '' || $symptomSeverity !== '') && $searchError 
         <div>The Body Atlas is educational. It does not replace a medical consultation.</div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Fullscreen 3D Human Atlas Modal (Saha+ Botanical Theme) -->
-<div class="atlas-3d-modal" id="atlas3dModal" role="dialog" aria-modal="true" aria-labelledby="atlas3dTitle" hidden>
-  <div class="atlas-3d-modal__panel">
-    <div class="atlas-3d-modal__bar">
-      <div>
-        <strong id="atlas3dTitle">Saha+ · 3D Human Atlas</strong>
-        <span class="atlas-3d-modal__credit"> · English &amp; Arabic · 3,400+ selectable structures (MIT / CC BY 4.0)</span>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <a class="atlas-3d-modal__link" href="<?= e(base_url('assets/human-atlas/index.html')) ?>" target="_blank" rel="noopener">Open full page ↗</a>
-        <button type="button" class="atlas-3d-modal__close" id="close3dExplorer" aria-label="Close 3D Human Atlas">✕ Close</button>
-      </div>
-    </div>
-    <iframe class="atlas-3d-modal__frame" id="atlas3dFrame"
-            data-src="<?= e(base_url('assets/human-atlas/index.html')) ?>"
-            title="Saha+ 3D Human Atlas"
-            allow="fullscreen"></iframe>
   </div>
 </div>

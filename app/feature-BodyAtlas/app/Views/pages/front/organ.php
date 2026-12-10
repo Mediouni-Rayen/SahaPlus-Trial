@@ -4,7 +4,7 @@
 $severityBadge = ['low' => 'sp-badge--info', 'medium' => 'sp-badge--warn', 'high' => 'sp-badge--danger'];
 ?>
 <div class="container-fluid px-3 px-lg-5 py-4 py-lg-5 organ-page" data-organ-specialty="<?= e($organ->getSpecialty()) ?>" data-organ-name="<?= e($organ->getName()) ?>">
-  <header class="sp-page-header" data-sp-reveal>
+  <header class="sp-page-header organ-hero" data-sp-reveal>
     <div class="sp-page-header__copy">
       <nav class="sp-breadcrumb" aria-label="Breadcrumb">
         <a href="<?= e(base_url('index.php?page=body-atlas')) ?>">Body Atlas</a>
@@ -13,8 +13,15 @@ $severityBadge = ['low' => 'sp-badge--info', 'medium' => 'sp-badge--warn', 'high
       </nav>
       <h1><?= e($organ->getName()) ?></h1>
       <p><?= e($organ->getDescription()) ?></p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <span class="sp-pill"><?= e($organ->systemLabel()) ?></span>
+        <span class="sp-pill"><?= e($organ->getSpecialty()) ?></span>
+      </div>
     </div>
-    <span class="sp-pill"><?= e($organ->systemLabel()) ?></span>
+    <div class="organ3d-card" id="organ3dStage" data-organ-slug="<?= e($organ->getSlug()) ?>" data-organ-system="<?= e($organ->getSystem()) ?>" aria-label="Interactive 3D view of <?= e($organ->getName()) ?>">
+      <div class="organ3d-canvas"></div>
+      <span class="organ3d-caption">3D Interactive · Drag to rotate</span>
+    </div>
   </header>
 
   <!-- 1. Overview & key vitals -->

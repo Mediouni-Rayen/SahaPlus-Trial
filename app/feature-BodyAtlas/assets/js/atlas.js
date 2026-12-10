@@ -48,12 +48,14 @@
             b.setAttribute('aria-selected', String(active));
           });
           if (title) title.textContent = btn.textContent.trim();
+          window.SahaAtlas3D?.setLayer(btn.dataset.layerBtn);
         });
       });
 
-      // Hovering a hotspot highlights its card, and the other way round.
+      // Hovering a hotspot highlights its card & 3D organ, and the other way round.
       const setHighlight = (slug, on) => {
         atlas.querySelectorAll(`[data-organ="${slug}"], [data-organ-card="${slug}"]`).forEach((el) => el.classList.toggle('is-highlighted', on));
+        window.SahaAtlas3D?.highlightOrgan(slug, on);
       };
       atlas.querySelectorAll('[data-organ], [data-organ-card]').forEach((el) => {
         const slug = el.dataset.organ || el.dataset.organCard;
@@ -70,28 +72,22 @@
         spot.prepend(t);
       });
 
-      // Fullscreen 3D BodyExplorer modal (lazy-loads iframe on first open)
-      const open3d = document.getElementById('open3dExplorer');
-      const close3d = document.getElementById('close3dExplorer');
-      const modal3d = document.getElementById('atlas3dModal');
-      const frame3d = document.getElementById('atlas3dFrame');
-
-      const set3dOpen = (show) => {
-        if (!modal3d) return;
-        modal3d.hidden = !show;
-        document.body.style.overflow = show ? 'hidden' : '';
-        if (show && frame3d && !frame3d.getAttribute('src')) {
-          frame3d.setAttribute('src', frame3d.dataset.src || '');
-        }
-      };
-
-      open3d?.addEventListener('click', () => set3dOpen(true));
-      close3d?.addEventListener('click', () => set3dOpen(false));
-      modal3d?.addEventListener('click', (event) => {
-        if (event.target === modal3d) set3dOpen(false);
-      });
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && modal3d && !modal3d.hidden) set3dOpen(false);
+      // 3D / 2D view mode switcher
+      const stage3d = document.getElementById('atlas3dStage');
+      const stage2d = document.getElementById('atlas2dStage');
+      const viewLabel = document.getElementById('atlasViewLabel');
+      atlas.querySelectorAll('[data-view-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.viewMode;
+          atlas.querySelectorAll('[data-view-mode]').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          if (stage3d) stage3d.hidden = mode !== '3d';
+          if (stage2d) stage2d.hidden = mode !== '2d';
+          if (viewLabel) viewLabel.textContent = mode === '3d' ? '3D Interactive Atlas' : '2D Anatomical Map';
+        });
       });
     }
 

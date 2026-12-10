@@ -34,6 +34,22 @@ final class BodyAtlasController extends Controller
             $matchedSymptoms = $this->searchSymptomsWithOrgan($symptomQuery, $symptomSeverity);
         }
 
+        $atlas3dPayload = [];
+        foreach ($organs as $organ) {
+            $atlas3dPayload[] = [
+                'id' => $organ->getId(),
+                'slug' => $organ->getSlug(),
+                'name' => $organ->getName(),
+                'system' => $organ->getSystem(),
+                'specialty' => $organ->getSpecialty(),
+                'hotspotX' => $organ->getHotspotX(),
+                'hotspotY' => $organ->getHotspotY(),
+                'symptomCount' => (int)($symptomCounts[$organ->getId()] ?? 0),
+                'url' => base_url('index.php?page=organ&slug=' . rawurlencode($organ->getSlug())),
+            ];
+        }
+        $scripts = ['assets/js/atlas3d.js'];
+
         require __DIR__ . '/../../../includes/front-layout.php';
     }
 
@@ -56,6 +72,7 @@ final class BodyAtlasController extends Controller
         $breadcrumb = ['Body Atlas', $organ->getName()];
         $frontView = 'organ';
         $symptoms = $this->symptomsByOrgan($organ->getId());
+        $scripts = ['assets/js/atlas3d.js'];
         require __DIR__ . '/../../../includes/front-layout.php';
     }
 
