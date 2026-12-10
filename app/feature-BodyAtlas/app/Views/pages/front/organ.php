@@ -3,7 +3,13 @@
 /** @var list<Symptom> $symptoms */
 $severityBadge = ['low' => 'sp-badge--info', 'medium' => 'sp-badge--warn', 'high' => 'sp-badge--danger'];
 ?>
-<div class="container-fluid px-3 px-lg-5 py-4 py-lg-5 organ-page" data-organ-specialty="<?= e($organ->getSpecialty()) ?>" data-organ-name="<?= e($organ->getName()) ?>">
+<div class="container-fluid px-3 px-lg-5 py-4 py-lg-5 organ-page"
+     data-organ-id="<?= (int)$organ->getId() ?>"
+     data-organ-slug="<?= e($organ->getSlug()) ?>"
+     data-organ-specialty="<?= e($organ->getSpecialty()) ?>"
+     data-organ-name="<?= e($organ->getName()) ?>"
+     data-csrf="<?= e($csrfToken ?? '') ?>"
+     data-triage-url="<?= e(base_url('index.php?page=triage-save')) ?>">
   <header class="sp-page-header organ-hero" data-sp-reveal>
     <div class="sp-page-header__copy">
       <nav class="sp-breadcrumb" aria-label="Breadcrumb">
@@ -50,6 +56,7 @@ $severityBadge = ['low' => 'sp-badge--info', 'medium' => 'sp-badge--warn', 'high
         <div class="symptom-tags" role="group" aria-label="Symptoms">
           <?php foreach ($symptoms as $symptom): ?>
             <button type="button" class="symptom-tag" aria-pressed="false"
+                    data-symptom-id="<?= (int)$symptom->getId() ?>"
                     data-symptom="<?= e($symptom->getName()) ?>"
                     data-description="<?= e($symptom->getDescription()) ?>"
                     data-severity="<?= e($symptom->getSeverity()) ?>">

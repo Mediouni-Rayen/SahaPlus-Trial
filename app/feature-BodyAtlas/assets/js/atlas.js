@@ -89,13 +89,83 @@
           if (viewLabel) viewLabel.textContent = mode === '3d' ? '3D Interactive Atlas' : '2D Anatomical Map';
         });
       });
+
+      // Advanced Business Feature #1: Interactive 3D Multi-Organ Severity Heatmap
+      const heatmapEl = document.getElementById('atlasHeatmap');
+      if (heatmapEl) {
+        const rank = { low: 1, medium: 2, high: 3 };
+        const resultEl = document.getElementById('heatmapResult');
+        const clearBtn = document.getElementById('heatmapClear');
+
+        const updateHeatmap = () => {
+          const picked = [...heatmapEl.querySelectorAll('.heatmap-chip[aria-pressed="true"]')];
+          const map = {};
+          const specialties = new Set();
+          let high = 0;
+          let medium = 0;
+
+          picked.forEach((chip) => {
+            const slug = chip.dataset.hmOrgan;
+            const sev = chip.dataset.hmSeverity || 'low';
+            if (sev === 'high') high++;
+            else if (sev === 'medium') medium++;
+            specialties.add(chip.dataset.hmSpecialty);
+            if (!map[slug] || rank[sev] > rank[map[slug]]) {
+              map[slug] = sev;
+            }
+          });
+
+          window.SahaAtlas3D?.setHeatmap(map);
+          if (clearBtn) clearBtn.hidden = picked.length === 0;
+          if (!resultEl) return;
+
+          if (picked.length === 0) {
+            resultEl.hidden = true;
+            resultEl.innerHTML = '';
+            return;
+          }
+
+          resultEl.hidden = false;
+          const specList = [...specialties].join(', ');
+          const level = (high > 0 || medium >= 3) ? 'urgent' : ((medium > 0 || picked.length >= 3) ? 'consult' : 'self_care');
+          const alertClass = level === 'urgent' ? 'sp-alert sp-alert--danger' : 'sp-alert';
+          const text = level === 'urgent'
+            ? `Urgent 3D Triage (${picked.length} symptom${picked.length > 1 ? 's' : ''} across ${Object.keys(map).length} organ${Object.keys(map).length > 1 ? 's' : ''}): Seek rapid evaluation (${specList}). If sudden or severe, call 190 (SAMU).`
+            : level === 'consult'
+              ? `Specialist Consultation Recommended (${picked.length} symptoms): Affected organs are highlighted on the 3D body. Recommended specialties: ${specList}.`
+              : `Self-Care & Monitoring (${picked.length} mild symptom${picked.length > 1 ? 's' : ''}): Click any highlighted organ in 3D for healthy habits and vital ranges.`;
+
+          resultEl.innerHTML = '';
+          const box = document.createElement('div');
+          box.className = alertClass;
+          box.setAttribute('role', 'alert');
+          box.textContent = text;
+          resultEl.append(box);
+        };
+
+        heatmapEl.querySelectorAll('.heatmap-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+            updateHeatmap();
+          });
+        });
+
+        clearBtn?.addEventListener('click', () => {
+          heatmapEl.querySelectorAll('.heatmap-chip[aria-pressed="true"]').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+          updateHeatmap();
+        });
+      }
     }
 
-    /* ---------- Organ page: symptom explorer + 3-tier clinical triage business rule ---------- */
+    /* ---------- Organ page: symptom explorer + 3-tier clinical triage + save & printable report ---------- */
     const summary = document.getElementById('symptomSummary');
     if (summary) {
       const organPage = document.querySelector('.organ-page');
+      const organId = Number(organPage?.dataset.organId || 0);
+      const organName = organPage?.dataset.organName || 'Organ';
       const specialty = organPage?.dataset.organSpecialty || 'Specialist';
+      const csrfToken = organPage?.dataset.csrf || '';
+      const triageUrl = organPage?.dataset.triageUrl || '';
       const badges = document.getElementById('symptomBadges');
       const badgeFor = (level) => badges.content.querySelector(`[data-level="${level}"]`).cloneNode(true);
 
@@ -132,17 +202,87 @@
         // Advanced business rule: 3-tier multi-symptom clinical triage
         const alert = document.createElement('div');
         alert.setAttribute('role', 'alert');
+        let triageText = '';
         if (highCount > 0 || mediumCount >= 3) {
           alert.className = 'sp-alert sp-alert--danger mt-3';
-          alert.textContent = `Urgent triage (${selected.length} symptom${selected.length > 1 ? 's' : ''}): One or more selected symptoms require rapid medical evaluation (${specialty}). If symptoms are sudden or severe, call 190 (SAMU) immediately.`;
+          triageText = `Urgent triage (${selected.length} symptom${selected.length > 1 ? 's' : ''}): One or more selected symptoms require rapid medical evaluation (${specialty}). If symptoms are sudden or severe, call 190 (SAMU) immediately.`;
         } else if (mediumCount > 0 || lowCount >= 3) {
           alert.className = 'sp-alert mt-3';
-          alert.textContent = `Medical consultation recommended (${selected.length} symptom${selected.length > 1 ? 's' : ''}): Schedule an appointment with a ${specialty} specialist if these symptoms persist or worsen.`;
+          triageText = `Medical consultation recommended (${selected.length} symptom${selected.length > 1 ? 's' : ''}): Schedule an appointment with a ${specialty} specialist if these symptoms persist or worsen.`;
         } else {
           alert.className = 'sp-alert mt-3';
-          alert.textContent = `Self-care & monitoring (${selected.length} mild symptom${selected.length > 1 ? 's' : ''}): Rest, follow the daily prevention habits below, and consult a ${specialty} doctor if symptoms do not improve.`;
+          triageText = `Self-care & monitoring (${selected.length} mild symptom${selected.length > 1 ? 's' : ''}): Rest, follow the daily prevention habits below, and consult a ${specialty} doctor if symptoms do not improve.`;
         }
+        alert.textContent = triageText;
         summary.append(alert);
+
+        // Save assessment to MySQL + Print / Save PDF Pre-Consultation Report
+        const actions = document.createElement('div');
+        actions.className = 'triage-actions';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'sp-button';
+        saveBtn.textContent = 'Save triage assessment';
+
+        const printBtn = document.createElement('button');
+        printBtn.type = 'button';
+        printBtn.className = 'sp-button sp-button--outline';
+        printBtn.textContent = 'Print / PDF clinical summary';
+
+        const statusEl = document.createElement('span');
+        statusEl.className = 'triage-save-status';
+        statusEl.setAttribute('aria-live', 'polite');
+
+        saveBtn.addEventListener('click', async () => {
+          if (!triageUrl || !organId) return;
+          saveBtn.disabled = true;
+          statusEl.textContent = 'Saving…';
+          try {
+            const ids = selected.map((t) => Number(t.dataset.symptomId)).filter((n) => n > 0);
+            const res = await fetch(triageUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ csrf: csrfToken, organId, symptomIds: ids }),
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              statusEl.textContent = data.saved
+                ? `Saved to clinical analytics (${data.timestamp}).`
+                : 'Assessment evaluated (run database/install.php to persist).';
+              toast('Triage assessment recorded.');
+            } else {
+              statusEl.textContent = data.error || 'Could not save assessment.';
+              saveBtn.disabled = false;
+            }
+          } catch (_) {
+            statusEl.textContent = 'Network error while saving.';
+            saveBtn.disabled = false;
+          }
+        });
+
+        printBtn.addEventListener('click', () => {
+          const rows = selected.map((t) => `<li><strong>${t.dataset.symptom}</strong> (${t.dataset.severity.toUpperCase()}): ${t.dataset.description}</li>`).join('');
+          const w = window.open('', '_blank', 'width=760,height=720');
+          if (!w) { window.print(); return; }
+          w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Saha+ Pre-Consultation Summary – ${organName}</title>
+            <style>body{font-family:system-ui,sans-serif;color:#1b2a21;max-width:680px;margin:2rem auto;padding:0 1.2rem;line-height:1.55}
+            h1{color:#1f4a35;margin-bottom:.2rem}.meta{color:#66786b;font-size:.9rem;margin-bottom:1.5rem}
+            .box{padding:1rem 1.2rem;border-radius:12px;background:#f6f1e7;border-left:5px solid #1f4a35;margin:1.2rem 0}
+            ul{padding-left:1.2rem}li{margin:.4rem 0}.note{font-size:.82rem;color:#66786b;margin-top:2rem;border-top:1px solid #ddd;padding-top:.8rem}</style>
+            </head><body><h1>Saha+ Pre-Consultation Summary</h1>
+            <p class="meta">Organ: <strong>${organName}</strong> · Recommended Specialty: <strong>${specialty}</strong> · Generated: ${new Date().toLocaleString()}</p>
+            <h2>Reported Symptoms (${selected.length})</h2><ul>${rows}</ul>
+            <div class="box"><strong>Clinical Triage Recommendation:</strong><br>${triageText}</div>
+            <p class="note">Disclaimer: This summary is generated by Saha+ Body Atlas for educational pre-consultation preparation only. It is not a medical diagnosis.</p>
+            </body></html>`);
+          w.document.close();
+          w.focus();
+          w.print();
+        });
+
+        actions.append(saveBtn, printBtn, statusEl);
+        summary.append(actions);
       };
 
       document.querySelectorAll('.symptom-tag').forEach((tag) => {

@@ -171,6 +171,35 @@ $isFiltered = ($symptomQuery !== '' || $symptomSeverity !== '') && $searchError 
         <span aria-hidden="true">●</span>
         <div>The Body Atlas is educational. It does not replace a medical consultation.</div>
       </div>
+
+      <!-- Advanced Business Feature #1: Interactive 3D Multi-Organ Severity Heatmap -->
+      <section class="sp-card mt-4 atlas-heatmap" id="atlasHeatmap" data-sp-reveal aria-labelledby="heatmapTitle">
+        <div class="sp-card__body">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <span class="sp-pill">3D Clinical Heatmap</span>
+              <h3 class="h5 mt-2 mb-0" id="heatmapTitle">Quick Full-Body Symptom Check</h3>
+            </div>
+            <button type="button" class="atlas3d-btn" id="heatmapClear" hidden>Clear heatmap</button>
+          </div>
+          <p class="small text-muted mb-3">Select what you feel across organs — affected organs light up on the 3D body by severity (<span class="text-success fw-semibold">Low</span> · <span class="text-warning fw-semibold">Medium</span> · <span class="text-danger fw-semibold">High</span>).</p>
+          <div class="heatmap-chips" role="group" aria-label="Full-body symptoms">
+            <?php foreach (($allSymptoms ?? []) as $sym): ?>
+              <button type="button" class="heatmap-chip" aria-pressed="false"
+                      data-hm-organ="<?= e($sym->getOrganSlug()) ?>"
+                      data-hm-organ-name="<?= e($sym->getOrganName()) ?>"
+                      data-hm-specialty="<?= e($sym->getOrganSpecialty()) ?>"
+                      data-hm-severity="<?= e($sym->getSeverity()) ?>"
+                      data-hm-name="<?= e($sym->getName()) ?>">
+                <span class="heatmap-dot heatmap-dot--<?= e($sym->getSeverity()) ?>" aria-hidden="true"></span>
+                <?= e($sym->getName()) ?>
+                <small class="opacity-75">(<?= e($sym->getOrganName()) ?>)</small>
+              </button>
+            <?php endforeach; ?>
+          </div>
+          <div class="heatmap-result mt-3" id="heatmapResult" hidden aria-live="polite"></div>
+        </div>
+      </section>
     </div>
   </div>
 </div>
