@@ -9,6 +9,7 @@ SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS saha_plus CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE saha_plus;
 
+DROP TABLE IF EXISTS symptom_check;
 DROP TABLE IF EXISTS symptom;
 DROP TABLE IF EXISTS organ;
 
@@ -150,3 +151,33 @@ INSERT INTO symptom (id, organ_id, name, description, severity) VALUES
 (26, 8, 'Muscle cramps',       'Sudden painful tightening of a muscle.',               'low'),
 (27, 8, 'Swollen joint',       'A joint that is swollen, warm or red.',                'medium');
 
+
+
+-- ---------------------------------------------------------------------
+-- Clinical Triage Checks (Advanced Business Feature: persistent triage & analytics)
+-- ---------------------------------------------------------------------
+CREATE TABLE symptom_check (
+    id            INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    organ_id      INT UNSIGNED     NOT NULL,
+    user_id       INT UNSIGNED     NULL,
+    symptom_ids   VARCHAR(255)     NOT NULL,
+    symptom_count TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    triage_level  ENUM('self_care', 'consult', 'urgent') NOT NULL DEFAULT 'self_care',
+    created_at    TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_check_organ (organ_id),
+    KEY idx_check_triage (triage_level),
+    KEY idx_check_created (created_at),
+    CONSTRAINT fk_check_organ FOREIGN KEY (organ_id) REFERENCES organ (id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO symptom_check (organ_id, user_id, symptom_ids, symptom_count, triage_level) VALUES
+(2, NULL, '[5,7]',   2, 'urgent'),
+(2, NULL, '[6]',     1, 'consult'),
+(3, NULL, '[9,10]',  2, 'consult'),
+(3, NULL, '[11]',    1, 'urgent'),
+(1, NULL, '[1]',     1, 'self_care'),
+(1, NULL, '[2,3]',   2, 'consult'),
+(4, NULL, '[12,13]', 2, 'self_care'),
+(8, NULL, '[24,25]', 2, 'self_care');

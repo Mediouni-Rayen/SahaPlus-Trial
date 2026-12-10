@@ -48,6 +48,8 @@ final class BodyAtlasController extends Controller
                 'url' => base_url('index.php?page=organ&slug=' . rawurlencode($organ->getSlug())),
             ];
         }
+        $allSymptoms = $this->allSymptomsWithOrgan();
+        $csrfToken = $this->csrfToken();
         $scripts = ['assets/js/atlas3d.js'];
 
         require __DIR__ . '/../../../includes/front-layout.php';
@@ -72,8 +74,90 @@ final class BodyAtlasController extends Controller
         $breadcrumb = ['Body Atlas', $organ->getName()];
         $frontView = 'organ';
         $symptoms = $this->symptomsByOrgan($organ->getId());
+        $csrfToken = $this->csrfToken();
         $scripts = ['assets/js/atlas3d.js'];
         require __DIR__ . '/../../../includes/front-layout.php';
+    }
+
+    /**
+     * AJAX POST endpoint (CSRF-protected):
+     * Evaluates selected symptoms server-side using the 3-tier clinical triage rule
+     * and saves the assessment to `symptom_check` for Back Office analytics.
+     */
+    public function saveTriage(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['ok' => false, 'error' => 'POST required.']);
+            return;
+        }
+
+        $payload = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($payload) || !hash_equals($this->csrfToken(), (string)($payload['csrf'] ?? ''))) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Invalid or expired security token.']);
+            return;
+        }
+
+        $organId = (int)($payload['organId'] ?? 0);
+        $rawIds = is_array($payload['symptomIds'] ?? null) ? $payload['symptomIds'] : [];
+        $symptomIds = array_values(array_unique(array_filter(array_map('intval', $rawIds), static fn (int $id): bool => $id > 0)));
+
+        $organ = $this->findOrgan($organId);
+        if ($organ === null || $symptomIds === []) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Select at least one valid symptom.']);
+            return;
+        }
+
+        $organSymptoms = $this->symptomsByOrgan($organ->getId());
+        $selected = array_values(array_filter($organSymptoms, static fn (Symptom $s): bool => in_array($s->getId(), $symptomIds, true)));
+        if ($selected === []) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'No matching symptoms found for this organ.']);
+            return;
+        }
+
+        $high = 0;
+        $medium = 0;
+        foreach ($selected as $symptom) {
+            if ($symptom->getSeverity() === 'high') {
+                $high++;
+            } elseif ($symptom->getSeverity() === 'medium') {
+                $medium++;
+            }
+        }
+        $triageLevel = ($high > 0 || $medium >= 3) ? 'urgent' : (($medium > 0 || count($selected) >= 3) ? 'consult' : 'self_care');
+
+        $saved = false;
+        try {
+            $userId = isset($_SESSION['user_id']) && is_int($_SESSION['user_id']) ? $_SESSION['user_id'] : null;
+            $stmt = $this->db()->prepare(
+                'INSERT INTO symptom_check (organ_id, user_id, symptom_ids, symptom_count, triage_level)
+                 VALUES (:organ_id, :user_id, :symptom_ids, :symptom_count, :triage_level)'
+            );
+            $stmt->execute([
+                'organ_id' => $organ->getId(),
+                'user_id' => $userId,
+                'symptom_ids' => json_encode(array_map(static fn (Symptom $s): int => $s->getId(), $selected)),
+                'symptom_count' => count($selected),
+                'triage_level' => $triageLevel,
+            ]);
+            $saved = true;
+        } catch (PDOException) {
+            $saved = false;
+        }
+
+        echo json_encode([
+            'ok' => true,
+            'saved' => $saved,
+            'triageLevel' => $triageLevel,
+            'organ' => $organ->getName(),
+            'specialty' => $organ->getSpecialty(),
+            'symptomCount' => count($selected),
+            'timestamp' => date('Y-m-d H:i'),
+        ]);
     }
 
     /** Placeholder for the modules built by the other team members. */

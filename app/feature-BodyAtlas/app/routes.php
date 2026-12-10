@@ -3,6 +3,7 @@ return [
     // Front Office
     'body-atlas' => [BodyAtlasController::class, 'index'],
     'organ' => [BodyAtlasController::class, 'show'],
+    'triage-save' => [BodyAtlasController::class, 'saveTriage'],
     'coming-soon' => [BodyAtlasController::class, 'comingSoon'],
     'login' => [AuthController::class, 'login'],
     'register' => [AuthController::class, 'register'],

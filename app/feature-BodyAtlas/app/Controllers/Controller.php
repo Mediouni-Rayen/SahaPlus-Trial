@@ -144,6 +144,78 @@ abstract class Controller
         ];
     }
 
+    /**
+     * All symptoms across all organs with parent organ metadata (used for 3D severity heatmap).
+     * @return list<Symptom>
+     */
+    protected function allSymptomsWithOrgan(): array
+    {
+        $rows = $this->db()->query(
+            "SELECT s.*, o.name AS organ_name, o.slug AS organ_slug, o.specialty AS organ_specialty
+             FROM symptom s
+             INNER JOIN organ o ON s.organ_id = o.id
+             ORDER BY FIELD(s.severity, 'high', 'medium', 'low'), o.name ASC, s.name ASC"
+        )->fetchAll();
+        return array_map([Symptom::class, 'fromArray'], $rows);
+    }
+
+    /**
+     * Back Office Triage Analytics (`organ LEFT JOIN symptom_check GROUP BY o.id`).
+     * Graceful if `symptom_check` table hasn't been created yet.
+     *
+     * @return array{
+     *   totalChecks: int,
+     *   urgentChecks: int,
+     *   consultChecks: int,
+     *   selfCareChecks: int,
+     *   topOrganName: string,
+     *   topOrganChecks: int,
+     *   byOrgan: array<int, int>
+     * }
+     */
+    protected function triageAnalytics(): array
+    {
+        $empty = [
+            'totalChecks' => 0,
+            'urgentChecks' => 0,
+            'consultChecks' => 0,
+            'selfCareChecks' => 0,
+            'topOrganName' => '—',
+            'topOrganChecks' => 0,
+            'byOrgan' => [],
+        ];
+        try {
+            $rows = $this->db()->query(
+                "SELECT o.id, o.name,
+                        COUNT(c.id) AS total_checks,
+                        SUM(CASE WHEN c.triage_level = 'urgent' THEN 1 ELSE 0 END) AS urgent_checks,
+                        SUM(CASE WHEN c.triage_level = 'consult' THEN 1 ELSE 0 END) AS consult_checks,
+                        SUM(CASE WHEN c.triage_level = 'self_care' THEN 1 ELSE 0 END) AS self_care_checks
+                 FROM organ o
+                 LEFT JOIN symptom_check c ON c.organ_id = o.id
+                 GROUP BY o.id, o.name
+                 ORDER BY total_checks DESC, o.name ASC"
+            )->fetchAll();
+        } catch (PDOException) {
+            return $empty;
+        }
+
+        $stats = $empty;
+        foreach ($rows as $row) {
+            $count = (int)$row['total_checks'];
+            $stats['byOrgan'][(int)$row['id']] = $count;
+            $stats['totalChecks'] += $count;
+            $stats['urgentChecks'] += (int)$row['urgent_checks'];
+            $stats['consultChecks'] += (int)$row['consult_checks'];
+            $stats['selfCareChecks'] += (int)$row['self_care_checks'];
+            if ($count > $stats['topOrganChecks']) {
+                $stats['topOrganChecks'] = $count;
+                $stats['topOrganName'] = (string)$row['name'];
+            }
+        }
+        return $stats;
+    }
+
     /* ---------- Session helpers (flash messages & CSRF) ---------- */
 
     protected function redirect(string $page): never

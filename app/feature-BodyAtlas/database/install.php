@@ -28,5 +28,6 @@ try {
 
 $organs = (int)$pdo->query('SELECT COUNT(*) FROM `' . $db['dbname'] . '`.organ')->fetchColumn();
 $symptoms = (int)$pdo->query('SELECT COUNT(*) FROM `' . $db['dbname'] . '`.symptom')->fetchColumn();
-echo "Body Atlas installed in database '{$db['dbname']}' ($organs organs, $symptoms symptoms).\n";
+$checks = (int)$pdo->query('SELECT COUNT(*) FROM `' . $db['dbname'] . '`.symptom_check')->fetchColumn();
+echo "Body Atlas installed in database '{$db['dbname']}' ($organs organs, $symptoms symptoms, $checks triage checks).\n";
 
