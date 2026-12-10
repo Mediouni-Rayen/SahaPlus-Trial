@@ -10,13 +10,16 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
       <h1 id="page-title" class="h3">Organs</h1>
-      <p class="text-muted mb-0">Organs displayed on the interactive Body Atlas (1 organ → 0..* symptoms).</p>
+      <p class="text-muted mb-0">Organs displayed on the interactive 3D &amp; 2D Body Atlas (1 organ → 0..* symptoms).</p>
     </div>
-    <a class="btn btn-primary" href="<?= e(base_url('index.php?page=admin-organ-form')) ?>">Add organ</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="<?= e(base_url('index.php?page=admin-organs-export&q=' . urlencode($search) . '&system=' . urlencode($system))) ?>">Export CSV</a>
+      <a class="btn btn-primary" href="<?= e(base_url('index.php?page=admin-organ-form')) ?>">Add organ</a>
+    </div>
   </div>
 
   <!-- Coverage KPIs computed via SQL LEFT JOIN (`organ LEFT JOIN symptom`) -->
-  <div class="row g-3 mb-4">
+  <div class="row g-3 mb-3">
     <div class="col-6 col-xl-3">
       <div class="card"><div class="card-body py-3">
         <div class="text-muted small">Total organs</div>
@@ -42,6 +45,36 @@
       </div></div>
     </div>
   </div>
+
+  <!-- Clinical Triage Analytics (`organ LEFT JOIN symptom_check GROUP BY o.id`) -->
+  <?php if (!empty($triage)): ?>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="card border-success-subtle"><div class="card-body py-3">
+        <div class="text-muted small">Saved triage checks</div>
+        <div class="h5 mb-0 fw-bold"><?= (int)$triage['totalChecks'] ?></div>
+      </div></div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card border-danger-subtle"><div class="card-body py-3">
+        <div class="text-muted small">Urgent triage alerts</div>
+        <div class="h5 mb-0 fw-bold text-danger"><?= (int)$triage['urgentChecks'] ?></div>
+      </div></div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card border-warning-subtle"><div class="card-body py-3">
+        <div class="text-muted small">Consultations advised</div>
+        <div class="h5 mb-0 fw-bold text-warning-emphasis"><?= (int)$triage['consultChecks'] ?></div>
+      </div></div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card"><div class="card-body py-3">
+        <div class="text-muted small">Most-checked organ</div>
+        <div class="h5 mb-0 fw-bold"><?= e($triage['topOrganName']) ?> <small class="text-muted fw-normal">(<?= (int)$triage['topOrganChecks'] ?>)</small></div>
+      </div></div>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <div class="card"><div class="card-body">
     <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="<?= e(base_url('index.php')) ?>">

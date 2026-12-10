@@ -25,6 +25,35 @@ final class SymptomAdminController extends Controller
         ]);
     }
 
+    /** Exports the current filtered symptoms table (with JOIN organ) as a formula-safe CSV file. */
+    public function exportCsv(): void
+    {
+        $search = trim((string)($_GET['q'] ?? ''));
+        $organId = (int)($_GET['organ_id'] ?? 0);
+        $severity = (string)($_GET['severity'] ?? '');
+        $symptoms = $this->searchSymptoms($search, $organId, $severity);
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="saha-body-atlas-symptoms.csv"');
+        $out = fopen('php://output', 'w');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ['ID', 'Symptom', 'Organ', 'Specialty', 'Severity', 'Description']);
+        foreach ($symptoms as $s) {
+            fputcsv($out, [
+                $s->getId(),
+                csv_safe($s->getName()),
+                csv_safe($s->getOrganName()),
+                csv_safe($s->getOrganSpecialty()),
+                csv_safe($s->severityLabel()),
+                csv_safe($s->getDescription()),
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
+
     /** Displays the Add / Edit symptom form. */
     public function form(): void
     {

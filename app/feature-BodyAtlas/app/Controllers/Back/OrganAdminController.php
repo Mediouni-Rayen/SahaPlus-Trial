@@ -12,16 +12,54 @@ final class OrganAdminController extends Controller
         $search = trim((string)($_GET['q'] ?? ''));
         $system = (string)($_GET['system'] ?? '');
         $stats = $this->organCoverageStats();
+        $triage = $this->triageAnalytics();
 
         $this->render('back/organs', [
             'title' => 'Organs',
             'currentPage' => 'admin-organs',
             'organs' => $this->searchOrgans($search, $system),
             'stats' => $stats,
+            'triage' => $triage,
             'systems' => Organ::SYSTEMS,
             'search' => $search,
             'system' => $system,
         ]);
+    }
+
+    /** Exports the current filtered organs table as a formula-safe CSV file. */
+    public function exportCsv(): void
+    {
+        $search = trim((string)($_GET['q'] ?? ''));
+        $system = (string)($_GET['system'] ?? '');
+        $organs = $this->searchOrgans($search, $system);
+        $stats = $this->organCoverageStats();
+        $triage = $this->triageAnalytics();
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="saha-body-atlas-organs.csv"');
+        $out = fopen('php://output', 'w');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ['ID', 'Slug', 'Name', 'System', 'Specialty', 'Linked Symptoms', 'High-Severity Symptoms', 'Triage Checks', 'Hotspot X', 'Hotspot Y', 'Function']);
+        foreach ($organs as $o) {
+            $s = $stats['byOrgan'][$o->getId()] ?? ['total' => 0, 'high' => 0];
+            fputcsv($out, [
+                $o->getId(),
+                csv_safe($o->getSlug()),
+                csv_safe($o->getName()),
+                csv_safe($o->systemLabel()),
+                csv_safe($o->getSpecialty()),
+                $s['total'],
+                $s['high'],
+                (int)($triage['byOrgan'][$o->getId()] ?? 0),
+                $o->getHotspotX(),
+                $o->getHotspotY(),
+                csv_safe($o->getFunction()),
+            ]);
+        }
+        fclose($out);
+        exit;
     }
 
     /** Displays the Add / Edit organ form. */

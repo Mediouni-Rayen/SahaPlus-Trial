@@ -22,3 +22,12 @@ function slugify(string $text): string
     $slug = preg_replace('/[^a-z0-9]+/', '-', $slug) ?? '';
     return trim($slug, '-');
 }
+
+/** Neutralise spreadsheet formula injection in CSV exports (=, +, -, @, tab, CR). */
+function csv_safe(string $value): string
+{
+    if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        return "'" . $value;
+    }
+    return $value;
+}

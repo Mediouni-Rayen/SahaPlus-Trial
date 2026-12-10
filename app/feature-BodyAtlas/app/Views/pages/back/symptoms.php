@@ -13,7 +13,10 @@
       <h1 id="page-title" class="h3">Symptoms</h1>
       <p class="text-muted mb-0">Symptom tags linked to each organ via a database JOIN (<code>symptom INNER JOIN organ</code>).</p>
     </div>
-    <a class="btn btn-primary" href="<?= e(base_url('index.php?page=admin-symptom-form' . ($organId > 0 ? '&organ_id=' . $organId : ''))) ?>">Add symptom</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="<?= e(base_url('index.php?page=admin-symptoms-export&q=' . urlencode($search) . '&organ_id=' . (int)$organId . '&severity=' . urlencode($severity))) ?>">Export CSV</a>
+      <a class="btn btn-primary" href="<?= e(base_url('index.php?page=admin-symptom-form' . ($organId > 0 ? '&organ_id=' . $organId : ''))) ?>">Add symptom</a>
+    </div>
   </div>
 
   <div class="card"><div class="card-body">
