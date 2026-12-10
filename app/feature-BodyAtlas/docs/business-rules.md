@@ -26,13 +26,20 @@ Every input and business rule is enforced **in PHP** (cannot be bypassed), mirro
   - **Medical consultation**: ≥ 1 Medium symptom **or** ≥ 3 Low symptoms → schedule an appointment with the organ's specialty.
   - **Self-care & monitoring**: 1–2 Low symptoms → rest and follow daily prevention habits.
 - **A3 — Coverage & Completeness Analytics (Back Office `LEFT JOIN`)**: The Back Office Organs dashboard runs `organ LEFT JOIN symptom GROUP BY organ.id` to display KPIs (Total Organs, Linked Symptoms, High-Severity Symptoms, Incomplete Organs) and flags any organ with 0 symptoms as **Needs symptoms**.
+- **A4 — 3D Multi-Organ Severity Heatmap, Persistent Clinical Triage & Printable Pre-Consultation Report**:
+  - Selecting symptoms across organs illuminates affected organs directly on the **Three.js 3D body** by highest severity (`Low` green, `Medium` amber, `High` pulsing crimson).
+  - On each organ page, visitors can **save** their triage assessment via a CSRF-protected `POST index.php?page=triage-save` endpoint into `symptom_check` (evaluated server-side in PHP) and generate a **Printable / PDF Pre-Consultation Summary**.
+  - The Back Office computes live **Clinical Triage Analytics** (`organ LEFT JOIN symptom_check GROUP BY o.id`) and provides **formula-safe CSV exports** (`csv_safe()` neutralising `= + - @`) for Organs and Symptoms.
+- **A5 — Interactive Vital Signs Self-Check Calculator (per Organ)**:
+  - Turns each organ's clinical vitals (BPM, Blood Pressure, SpO2, Breathing Rate, Sleep, ALT, Bilirubin, Creatinine, Eye Pressure, Weekly Activity, Vitamin D) into an interactive range evaluator returning **Optimal**, **Borderline**, or **Attention needed** with tailored guidance.
 
-## 3. Where the Two Entities Are Joined (SQL JOINs)
+## 3. Where the Entities Are Joined (SQL JOINs)
 
 | Query | SQL Join | Used By |
 |---|---|---|
-| Symptoms with their parent organ & specialty | `symptom s INNER JOIN organ o ON s.organ_id = o.id` | Back Office Symptoms list (`SymptomAdminController::searchSymptoms`), Symptom edit (`findSymptom`) |
+| Symptoms with their parent organ & specialty | `symptom s INNER JOIN organ o ON s.organ_id = o.id` | Back Office Symptoms list (`SymptomAdminController::searchSymptoms`), Symptom edit (`findSymptom`), 3D Heatmap (`allSymptomsWithOrgan`) |
 | Symptoms of one organ ordered by clinical severity | `symptom s INNER JOIN organ o ON s.organ_id = o.id WHERE s.organ_id = :organ_id` | Front Office Organ detail page (`Controller::symptomsByOrgan`) |
 | Cross-organ symptom search by keyword & severity | `symptom s INNER JOIN organ o ON s.organ_id = o.id` | Front Office Body Atlas search (`BodyAtlasController::searchSymptomsWithOrgan`) |
 | Organ coverage & high-severity symptom stats | `organ o LEFT JOIN symptom s ON s.organ_id = o.id GROUP BY o.id` | Back Office Organs KPI cards & table badges (`Controller::organCoverageStats`) |
+| Clinical triage analytics per organ | `organ o LEFT JOIN symptom_check c ON c.organ_id = o.id GROUP BY o.id, o.name` | Back Office Triage Analytics KPIs & Organ CSV export (`Controller::triageAnalytics`) |
 

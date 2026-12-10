@@ -38,7 +38,14 @@
 ### Q8 — What do `e(...)` and the hidden `csrf` input protect against?
 - **Answer**:
   - **`e($value)`** (`htmlspecialchars`): stops **XSS** by escaping `<`, `>`, `"` so injected `<script>` tags render as harmless text.
-  - **`<input type="hidden" name="csrf">`**: stops **CSRF** by verifying with `hash_equals()` that every POST request came from our own session/form.
+  - **`<input type="hidden" name="csrf">`**: stops **CSRF** by verifying with `hash_equals()` that every POST request (including `POST ?page=triage-save`) came from our own session/form.
+  - **`csv_safe($value)`**: prevents **CSV / Formula Injection** in Back Office exports by prefixing any cell starting with `=`, `+`, `-`, or `@` with a single quote.
+
+### Q9 — How does the Native 3D Body Atlas connect to the MySQL database?
+- **Answer**: `BodyAtlasController::index()` queries `organ` via PDO and embeds a JSON payload (`#atlas3dData`) containing each organ's `slug`, `name`, `system`, `specialty`, `hotspotX`, `hotspotY`, and `symptomCount`. `atlas3d.js` builds sculpted Three.js meshes tagged with `userData.slug` (and automatically places any newly added Back Office organ using its coordinates). `THREE.Raycaster` detects hover/clicks on 3D organs to sync tooltips, highlight organ cards, update the **3D Clinical Severity Heatmap**, and navigate to `index.php?page=organ&slug=...`.
+
+### Q10 — How does the Printable Pre-Consultation Report & Triage Persistence work?
+- **Answer**: When a visitor selects symptoms on `organ.php` and clicks **Save triage assessment**, JS sends `{ csrf, organId, symptomIds }` to `BodyAtlasController::saveTriage()`. PHP verifies the CSRF token, validates that the symptoms belong to that organ, recomputes the 3-tier triage level server-side (`self_care` / `consult` / `urgent`), and inserts a record into `symptom_check`. The Back Office then aggregates these checks via `organ LEFT JOIN symptom_check GROUP BY o.id`.
 
 ---
 
