@@ -1,126 +1,180 @@
 /*
- * Body Atlas – Back Office prototype CRUD.
- * Add / edit / delete rows directly in the page (no database yet).
- * Each table: <table data-crud="modalId">, rows: <tr data-row='{json}'>, cells: <td data-col="field">.
+ * Body Atlas – Back Office script.
+ *
+ * 1. Asks for confirmation before submitting a delete form (<form data-confirm="...">).
+ * 2. Organ form: auto-generates the URL slug from the name and provides an interactive
+ *    SVG silhouette hotspot picker.
+ * 3. Client-side validation of the Organ and Symptom forms (mirrors PHP validation).
  */
 (() => {
   'use strict';
 
-  const toast = (message) => {
-    const el = document.createElement('div');
-    el.className = 'admin-toast';
-    el.setAttribute('role', 'status');
-    el.textContent = message;
-    document.body.append(el);
-    setTimeout(() => el.remove(), 2600);
-  };
-
-  document.querySelectorAll('table[data-crud]').forEach((table) => {
-    const modalEl = document.getElementById(table.dataset.crud);
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    const form = modalEl.querySelector('form');
-    const titleEl = modalEl.querySelector('.modal-title');
-    const label = table.dataset.label || 'item';
-    const tbody = table.tBodies[0];
-    let editingRow = null;
-
-    const rowData = (tr) => JSON.parse(tr.dataset.row);
-
-    // Text to show in a cell: the option label for <select>, the value otherwise.
-    const displayValue = (field, value) => {
-      const input = form.elements[field];
-      if (input && input.tagName === 'SELECT') {
-        const option = [...input.options].find((o) => o.value === String(value));
-        return option ? option.textContent : value;
-      }
-      return value === '' ? '—' : value;
-    };
-
-    const fillCells = (tr, data) => {
-      tr.dataset.row = JSON.stringify(data);
-      tr.querySelectorAll('td[data-col]').forEach((td) => {
-        const field = td.dataset.col;
-        const text = displayValue(field, data[field] ?? '');
-        if (td.hasAttribute('data-badge')) {
-          const badge = td.querySelector('span') || document.createElement('span');
-          badge.className = badge.className.replace(/--\S+/, `--${data[field]}`);
-          badge.textContent = text;
-          td.replaceChildren(badge);
-        } else {
-          td.textContent = text;
-        }
-      });
-    };
-
-    const openForm = (tr) => {
-      editingRow = tr;
-      form.reset();
-      form.classList.remove('was-validated');
-      titleEl.textContent = tr ? titleEl.dataset.titleEdit : titleEl.dataset.titleAdd;
-      if (tr) {
-        const data = rowData(tr);
-        Object.entries(data).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value ?? ''; });
-      }
-      modal.show();
-    };
-
-    document.querySelector(`[data-add="${table.dataset.crud}"]`)?.addEventListener('click', () => openForm(null));
-
-    tbody.addEventListener('click', (event) => {
-      const tr = event.target.closest('tr');
-      if (event.target.closest('[data-edit]')) openForm(tr);
-      if (event.target.closest('[data-delete]')) {
-        const data = rowData(tr);
-        const name = data.name || `${data.firstName ?? ''} ${data.lastName ?? ''}`.trim();
-        if (confirm(`Delete the ${label} "${name}"?`)) {
-          tr.remove();
-          toast(`The ${label} was deleted.`);
-        }
-      }
-    });
-
+  /* 1. Delete confirmation */
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!form.checkValidity()) {
-        form.classList.add('was-validated');
-        return;
+      if (!window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
       }
-      const data = Object.fromEntries(new FormData(form).entries());
-      Object.keys(data).forEach((k) => { if (typeof data[k] === 'string') data[k] = data[k].trim(); });
-
-      if (editingRow) {
-        data.id = Number(data.id);
-        fillCells(editingRow, { ...rowData(editingRow), ...data });
-        toast(`The ${label} was updated.`);
-      } else {
-        const ids = [...tbody.rows].map((r) => Number(rowData(r).id) || 0);
-        data.id = Math.max(0, ...ids) + 1;
-        if ('createdAt' in data) data.createdAt = new Date().toISOString().slice(0, 10);
-        // Clone the structure of an existing row so the new row has the same cells.
-        const template = tbody.rows[0];
-        const tr = template.cloneNode(true);
-        tr.querySelectorAll('a[target="_blank"]').forEach((a) => a.remove());
-        tbody.prepend(tr);
-        fillCells(tr, data);
-        toast(`The ${label} was added.`);
-      }
-      modal.hide();
     });
   });
 
-  /* ---------- Search + filter ---------- */
-  const applyFilters = (tableId) => {
-    const table = document.getElementById(tableId);
-    const search = document.querySelector(`[data-search="${tableId}"]`);
-    const filter = document.querySelector(`[data-filter="${tableId}"]`);
-    const term = (search?.value || '').toLowerCase();
-    [...table.tBodies[0].rows].forEach((tr) => {
-      const data = JSON.parse(tr.dataset.row);
-      const matchText = tr.textContent.toLowerCase().includes(term);
-      const matchFilter = !filter || filter.value === '' || String(data[filter.dataset.filterCol]) === filter.value;
-      tr.hidden = !(matchText && matchFilter);
+  /* 2. Organ form: slug helper + interactive SVG hotspot picker */
+  const nameInput = document.getElementById('organName');
+  const slugInput = document.getElementById('organSlug');
+  if (nameInput && slugInput) {
+    let slugTouched = slugInput.value.trim() !== '';
+    slugInput.addEventListener('input', () => {
+      slugTouched = slugInput.value.trim() !== '';
+    });
+    nameInput.addEventListener('input', () => {
+      if (!slugTouched) {
+        slugInput.value = nameInput.value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+    });
+  }
+
+  const pickerSvg = document.getElementById('hotspotPickerSvg');
+  const hotspotX = document.getElementById('hotspotX');
+  const hotspotY = document.getElementById('hotspotY');
+  const pickerDot = document.getElementById('hotspotPickerDot');
+  const pickerPulse = document.getElementById('hotspotPickerPulse');
+
+  if (pickerSvg && hotspotX && hotspotY && pickerDot && pickerPulse) {
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, Math.round(val)));
+    const moveDot = (x, y) => {
+      pickerDot.setAttribute('cx', String(x));
+      pickerDot.setAttribute('cy', String(y));
+      pickerPulse.setAttribute('cx', String(x));
+      pickerPulse.setAttribute('cy', String(y));
+    };
+
+    pickerSvg.addEventListener('click', (event) => {
+      const rect = pickerSvg.getBoundingClientRect();
+      const x = clamp(((event.clientX - rect.left) / rect.width) * 300, 20, 280);
+      const y = clamp(((event.clientY - rect.top) / rect.height) * 600, 20, 580);
+      hotspotX.value = String(x);
+      hotspotY.value = String(y);
+      moveDot(x, y);
+    });
+
+    [hotspotX, hotspotY].forEach((input) => {
+      input.addEventListener('input', () => {
+        const x = clamp(Number(hotspotX.value) || 150, 20, 280);
+        const y = clamp(Number(hotspotY.value) || 250, 20, 580);
+        moveDot(x, y);
+      });
+    });
+  }
+
+  /* 3. Client-side form validation (Organ & Symptom forms — mirrors PHP rules) */
+  const setFieldError = (form, fieldName, inputEls, message) => {
+    const els = Array.isArray(inputEls) ? inputEls.filter(Boolean) : [inputEls].filter(Boolean);
+    if (els.length === 0) return true;
+    els.forEach((el) => el.classList.toggle('is-invalid', message !== ''));
+    const fb = form.querySelector(`[data-client-error="${fieldName}"]`) || els[0].parentElement.querySelector('.invalid-feedback');
+    if (fb) {
+      fb.textContent = message;
+      fb.classList.toggle('d-block', message !== '');
+    }
+    return message === '';
+  };
+
+  const clearOnEdit = (form, fieldName, inputEls) => {
+    const els = Array.isArray(inputEls) ? inputEls.filter(Boolean) : [inputEls].filter(Boolean);
+    els.forEach((el) => {
+      const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(eventName, () => setFieldError(form, fieldName, els, ''));
     });
   };
-  document.querySelectorAll('[data-search]').forEach((el) => el.addEventListener('input', () => applyFilters(el.dataset.search)));
-  document.querySelectorAll('[data-filter]').forEach((el) => el.addEventListener('change', () => applyFilters(el.dataset.filter)));
+
+  const organForm = document.querySelector('form[data-validate-form="organ"]');
+  if (organForm) {
+    ['name', 'slug', 'system', 'specialty', 'description', 'function', 'vitals', 'preventionTips', 'redFlags'].forEach((f) => {
+      clearOnEdit(organForm, f, organForm.elements[f]);
+    });
+    clearOnEdit(organForm, 'hotspot', [organForm.elements.hotspotX, organForm.elements.hotspotY]);
+
+    organForm.addEventListener('submit', (event) => {
+      const name = organForm.elements.name.value.trim();
+      const slug = organForm.elements.slug.value.trim();
+      const system = organForm.elements.system.value;
+      const specialty = organForm.elements.specialty.value.trim();
+      const description = organForm.elements.description.value.trim();
+      const fnText = organForm.elements.function.value.trim();
+      const vitals = organForm.elements.vitals.value.trim();
+      const tips = organForm.elements.preventionTips.value.trim();
+      const flags = organForm.elements.redFlags.value.trim();
+      const rawHx = organForm.elements.hotspotX.value.trim();
+      const rawHy = organForm.elements.hotspotY.value.trim();
+      const hx = Number(rawHx);
+      const hy = Number(rawHy);
+
+      const vitalLines = vitals.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const vitalsValid = vitalLines.length > 0 && vitalLines.every((l) => {
+        const idx = l.indexOf(':');
+        return idx > 0 && l.slice(0, idx).trim() !== '' && l.slice(idx + 1).trim() !== '';
+      });
+
+      const tipLines = tips.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const tipsValid = tipLines.length > 0 && tipLines.every((l) => l.length >= 4);
+
+      const flagLines = flags.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const flagsValid = flagLines.length > 0 && flagLines.every((l) => l.length >= 4);
+
+      const hotspotInt = /^\d+$/.test(rawHx) && /^\d+$/.test(rawHy);
+      const hotspotValid = hotspotInt && hx >= 20 && hx <= 280 && hy >= 20 && hy <= 580;
+
+      const checks = [
+        setFieldError(organForm, 'name', organForm.elements.name, name.length >= 2 && name.length <= 60 ? '' : 'Enter an organ name (2 to 60 characters).'),
+        setFieldError(organForm, 'slug', organForm.elements.slug, slug === '' || (slug.length >= 2 && slug.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) ? '' : 'Enter a valid URL slug (2 to 60 lowercase letters, numbers, hyphens).'),
+        setFieldError(organForm, 'system', organForm.elements.system, system !== '' ? '' : 'Choose one of the body systems.'),
+        setFieldError(organForm, 'specialty', organForm.elements.specialty, specialty.length >= 2 && specialty.length <= 60 ? '' : 'Enter the matching medical specialty (2 to 60 characters).'),
+        setFieldError(organForm, 'description', organForm.elements.description, description.length >= 10 && description.length <= 600 ? '' : 'Enter an overview description (10 to 600 characters).'),
+        setFieldError(organForm, 'function', organForm.elements.function, fnText.length >= 10 && fnText.length <= 600 ? '' : 'Explain what the organ does (10 to 600 characters).'),
+        setFieldError(organForm, 'vitals', organForm.elements.vitals, vitalsValid ? '' : 'Each vital line must have a non-empty label and value separated by ":" (e.g. "Sleep: 7–9 h").'),
+        setFieldError(organForm, 'preventionTips', organForm.elements.preventionTips, tipsValid ? '' : 'Enter at least one daily prevention habit (each at least 4 characters).'),
+        setFieldError(organForm, 'redFlags', organForm.elements.redFlags, flagsValid ? '' : 'Enter at least one urgent warning sign (each at least 4 characters).'),
+        setFieldError(organForm, 'hotspot', [organForm.elements.hotspotX, organForm.elements.hotspotY], hotspotValid ? '' : 'Hotspot X (20–280) and Y (20–580) must be whole numbers inside the silhouette.'),
+      ];
+
+      if (!checks.every(Boolean)) {
+        event.preventDefault();
+        organForm.querySelector('.is-invalid')?.focus();
+      }
+    });
+  }
+
+  const symptomForm = document.querySelector('form[data-validate-form="symptom"]');
+  if (symptomForm) {
+    ['name', 'organId', 'severity', 'description'].forEach((f) => {
+      clearOnEdit(symptomForm, f, symptomForm.elements[f]);
+    });
+
+    symptomForm.addEventListener('submit', (event) => {
+      const name = symptomForm.elements.name.value.trim();
+      const organId = Number(symptomForm.elements.organId.value);
+      const severity = symptomForm.elements.severity.value;
+      const description = symptomForm.elements.description.value.trim();
+      const minDesc = severity === 'high' ? 15 : 8;
+      const descMsg = severity === 'high'
+        ? 'High-severity symptoms require a clear clinical description (15 to 400 characters).'
+        : 'Enter a short description (8 to 400 characters).';
+
+      const checks = [
+        setFieldError(symptomForm, 'name', symptomForm.elements.name, name.length >= 2 && name.length <= 80 ? '' : 'Enter a symptom name (2 to 80 characters).'),
+        setFieldError(symptomForm, 'organId', symptomForm.elements.organId, organId > 0 ? '' : 'Choose the organ to which this symptom belongs.'),
+        setFieldError(symptomForm, 'severity', symptomForm.elements.severity, ['low', 'medium', 'high'].includes(severity) ? '' : 'Choose a valid severity level.'),
+        setFieldError(symptomForm, 'description', symptomForm.elements.description, description.length >= minDesc && description.length <= 400 ? '' : descMsg),
+      ];
+
+      if (!checks.every(Boolean)) {
+        event.preventDefault();
+        symptomForm.querySelector('.is-invalid')?.focus();
+      }
+    });
+  }
 })();

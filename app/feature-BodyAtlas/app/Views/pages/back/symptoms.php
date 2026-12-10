@@ -1,56 +1,91 @@
 <?php
 /** @var list<Symptom> $symptoms */
 /** @var list<Organ> $organs */
-$organNames = [];
-foreach ($organs as $organ) { $organNames[$organ->id] = $organ->name; }
-$severities = ['low' => 'Low', 'medium' => 'Medium', 'high' => 'High'];
+/** @var array<string, string> $severities */
+/** @var string $search */
+/** @var int $organId */
+/** @var string $severity */
+/** @var string $csrf */
 ?>
 <section class="content-area" aria-labelledby="page-title"><div class="container-fluid">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div><h1 id="page-title" class="h3">Symptoms</h1><p class="text-muted mb-0">Symptom tags shown in each organ's symptom explorer.</p></div>
-    <button class="btn btn-primary" type="button" data-add="symptomModal">Add symptom</button>
-  </div>
-  <div class="card"><div class="card-body">
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      <input class="form-control admin-search" type="search" placeholder="Search a symptom…" aria-label="Search symptoms" data-search="symptomTable">
-      <select class="form-select admin-filter" aria-label="Filter by organ" data-filter="symptomTable" data-filter-col="organId">
-        <option value="">All organs</option>
-        <?php foreach ($organNames as $id => $name): ?><option value="<?= (int)$id ?>"><?= e($name) ?></option><?php endforeach; ?>
-      </select>
+    <div>
+      <h1 id="page-title" class="h3">Symptoms</h1>
+      <p class="text-muted mb-0">Symptom tags linked to each organ via a database JOIN (<code>symptom INNER JOIN organ</code>).</p>
     </div>
+    <a class="btn btn-primary" href="<?= e(base_url('index.php?page=admin-symptom-form' . ($organId > 0 ? '&organ_id=' . $organId : ''))) ?>">Add symptom</a>
+  </div>
+
+  <div class="card"><div class="card-body">
+    <form class="d-flex flex-wrap gap-2 mb-3" method="get" action="<?= e(base_url('index.php')) ?>">
+      <input type="hidden" name="page" value="admin-symptoms">
+      <input class="form-control admin-search" type="search" name="q" value="<?= e($search) ?>" placeholder="Search symptom, description or organ…" aria-label="Search symptoms">
+      <select class="form-select admin-filter" name="organ_id" aria-label="Filter by organ">
+        <option value="0">All organs</option>
+        <?php foreach ($organs as $organ): ?>
+          <option value="<?= (int)$organ->getId() ?>" <?= $organId === $organ->getId() ? 'selected' : '' ?>><?= e($organ->getName()) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <select class="form-select admin-filter" name="severity" aria-label="Filter by severity">
+        <option value="">All severities</option>
+        <?php foreach ($severities as $sevKey => $sevLabel): ?>
+          <option value="<?= e($sevKey) ?>" <?= $severity === $sevKey ? 'selected' : '' ?>><?= e($sevLabel) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <button class="btn btn-outline-primary" type="submit">Filter</button>
+      <?php if ($search !== '' || $organId > 0 || $severity !== ''): ?>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url('index.php?page=admin-symptoms')) ?>">Reset</a>
+      <?php endif; ?>
+    </form>
+
+    <p class="text-muted small mb-2"><?= count($symptoms) ?> symptom<?= count($symptoms) === 1 ? '' : 's' ?></p>
+
     <div class="table-responsive">
-      <table class="table align-middle" id="symptomTable" data-crud="symptomModal" data-label="symptom">
-        <thead><tr><th>#</th><th>Symptom</th><th>Organ</th><th>Severity</th><th>Description</th><th class="text-end">Actions</th></tr></thead>
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Symptom</th>
+            <th>Organ (JOIN)</th>
+            <th>Specialty</th>
+            <th>Severity</th>
+            <th>Description</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
         <tbody>
         <?php foreach ($symptoms as $symptom): ?>
-          <tr data-row="<?= e(json_encode(['id' => $symptom->id, 'name' => $symptom->name, 'organId' => (string)$symptom->organId, 'severity' => $symptom->severity, 'description' => $symptom->description])) ?>">
-            <td data-col="id"><?= (int)$symptom->id ?></td>
-            <td data-col="name" class="fw-semibold"><?= e($symptom->name) ?></td>
-            <td data-col="organId"><?= e($organNames[$symptom->organId] ?? '—') ?></td>
-            <td data-col="severity" data-badge><span class="severity-badge severity-badge--<?= e($symptom->severity) ?>"><?= e($severities[$symptom->severity]) ?></span></td>
-            <td data-col="description" class="text-muted small"><?= e($symptom->description) ?></td>
+          <tr>
+            <td><?= (int)$symptom->getId() ?></td>
+            <td class="fw-semibold"><?= e($symptom->getName()) ?></td>
+            <td>
+              <a class="text-decoration-none" href="<?= e(base_url('index.php?page=organ&slug=' . $symptom->getOrganSlug())) ?>" target="_blank" rel="noopener">
+                <?= e($symptom->getOrganName()) ?>
+              </a>
+            </td>
+            <td><span class="sp-pill"><?= e($symptom->getOrganSpecialty()) ?></span></td>
+            <td>
+              <span class="severity-badge severity-badge--<?= e($symptom->getSeverity()) ?>">
+                <?= e($symptom->severityLabel()) ?>
+              </span>
+            </td>
+            <td class="text-muted small"><?= e($symptom->getDescription()) ?></td>
             <td class="text-end text-nowrap">
-              <button class="btn btn-sm btn-outline-primary" type="button" data-edit>Edit</button>
-              <button class="btn btn-sm btn-outline-danger" type="button" data-delete>Delete</button>
+              <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('index.php?page=admin-symptom-form&id=' . $symptom->getId())) ?>">Edit</a>
+              <form class="d-inline" method="post" action="<?= e(base_url('index.php?page=admin-symptom-delete')) ?>"
+                    data-confirm="Delete the symptom &quot;<?= e($symptom->getName()) ?>&quot;?">
+                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                <input type="hidden" name="id" value="<?= (int)$symptom->getId() ?>">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
             </td>
           </tr>
         <?php endforeach; ?>
+        <?php if ($symptoms === []): ?>
+          <tr><td colspan="7" class="text-center text-muted py-4">No symptom found for this filter.</td></tr>
+        <?php endif; ?>
         </tbody>
       </table>
     </div>
   </div></div>
 </div></section>
-
-<div class="modal fade content-area" id="symptomModal" tabindex="-1" aria-labelledby="symptomModalTitle" aria-hidden="true"><div class="modal-dialog">
-  <form class="modal-content needs-validation" novalidate>
-    <div class="modal-header"><h2 class="modal-title fs-5" id="symptomModalTitle" data-title-add="Add symptom" data-title-edit="Edit symptom">Add symptom</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div>
-    <div class="modal-body">
-      <input type="hidden" name="id">
-      <div class="mb-3"><label class="form-label" for="symptomName">Name</label><input class="form-control" id="symptomName" name="name" required minlength="2" maxlength="60"><div class="invalid-feedback">Enter a name (2–60 characters).</div></div>
-      <div class="mb-3"><label class="form-label" for="symptomOrgan">Organ</label><select class="form-select" id="symptomOrgan" name="organId" required><?php foreach ($organNames as $id => $name): ?><option value="<?= (int)$id ?>"><?= e($name) ?></option><?php endforeach; ?></select></div>
-      <div class="mb-3"><label class="form-label" for="symptomSeverity">Severity</label><select class="form-select" id="symptomSeverity" name="severity" required><?php foreach ($severities as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-      <div><label class="form-label" for="symptomDescription">Description</label><textarea class="form-control" id="symptomDescription" name="description" rows="3" required></textarea><div class="invalid-feedback">Enter a short description.</div></div>
-    </div>
-    <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
-  </form>
-</div></div>
