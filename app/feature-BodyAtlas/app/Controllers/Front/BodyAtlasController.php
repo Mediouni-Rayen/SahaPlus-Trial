@@ -74,9 +74,54 @@ final class BodyAtlasController extends Controller
         $breadcrumb = ['Body Atlas', $organ->getName()];
         $frontView = 'organ';
         $symptoms = $this->symptomsByOrgan($organ->getId());
+        $vitalMetrics = $this->vitalMetricsFor($organ->getSlug());
         $csrfToken = $this->csrfToken();
         $scripts = ['assets/js/atlas3d.js'];
         require __DIR__ . '/../../../includes/front-layout.php';
+    }
+
+    /**
+     * Business Feature #2: clinical reference thresholds per organ for the Interactive Vital Signs Self-Check.
+     * @return list<array{key: string, label: string, unit: string, min: float, max: float, warnMin: float, warnMax: float, step: string, placeholder: string}>
+     */
+    private function vitalMetricsFor(string $slug): array
+    {
+        $catalog = [
+            'heart' => [
+                ['key' => 'hr', 'label' => 'Resting heart rate', 'unit' => 'BPM', 'min' => 60, 'max' => 100, 'warnMin' => 50, 'warnMax' => 115, 'step' => '1', 'placeholder' => 'e.g. 72'],
+                ['key' => 'sbp', 'label' => 'Systolic blood pressure', 'unit' => 'mmHg', 'min' => 90, 'max' => 120, 'warnMin' => 85, 'warnMax' => 139, 'step' => '1', 'placeholder' => 'e.g. 118'],
+                ['key' => 'ldl', 'label' => 'Cholesterol (LDL)', 'unit' => 'mg/dL', 'min' => 40, 'max' => 100, 'warnMin' => 30, 'warnMax' => 129, 'step' => '1', 'placeholder' => 'e.g. 92'],
+            ],
+            'lungs' => [
+                ['key' => 'spo2', 'label' => 'Oxygen saturation (SpO2)', 'unit' => '%', 'min' => 95, 'max' => 100, 'warnMin' => 92, 'warnMax' => 100, 'step' => '0.5', 'placeholder' => 'e.g. 98'],
+                ['key' => 'rr', 'label' => 'Breathing rate', 'unit' => '/ min', 'min' => 12, 'max' => 20, 'warnMin' => 10, 'warnMax' => 24, 'step' => '1', 'placeholder' => 'e.g. 16'],
+            ],
+            'brain' => [
+                ['key' => 'sleep', 'label' => 'Nightly sleep', 'unit' => 'hours', 'min' => 7, 'max' => 9, 'warnMin' => 5.5, 'warnMax' => 10, 'step' => '0.5', 'placeholder' => 'e.g. 7.5'],
+                ['key' => 'sbp', 'label' => 'Systolic blood pressure', 'unit' => 'mmHg', 'min' => 90, 'max' => 120, 'warnMin' => 85, 'warnMax' => 139, 'step' => '1', 'placeholder' => 'e.g. 115'],
+            ],
+            'stomach' => [
+                ['key' => 'meals', 'label' => 'Regular meals per day', 'unit' => 'meals', 'min' => 3, 'max' => 4, 'warnMin' => 2, 'warnMax' => 5, 'step' => '1', 'placeholder' => 'e.g. 3'],
+                ['key' => 'water', 'label' => 'Daily water intake', 'unit' => 'L / day', 'min' => 1.5, 'max' => 3.0, 'warnMin' => 1.0, 'warnMax' => 3.5, 'step' => '0.1', 'placeholder' => 'e.g. 1.8'],
+            ],
+            'liver' => [
+                ['key' => 'alt', 'label' => 'ALT (liver enzyme)', 'unit' => 'U/L', 'min' => 7, 'max' => 56, 'warnMin' => 5, 'warnMax' => 90, 'step' => '1', 'placeholder' => 'e.g. 28'],
+                ['key' => 'bili', 'label' => 'Bilirubin', 'unit' => 'mg/dL', 'min' => 0.1, 'max' => 1.2, 'warnMin' => 0.1, 'warnMax' => 2.0, 'step' => '0.1', 'placeholder' => 'e.g. 0.7'],
+            ],
+            'kidneys' => [
+                ['key' => 'water', 'label' => 'Daily water intake', 'unit' => 'L / day', 'min' => 1.5, 'max' => 3.0, 'warnMin' => 1.0, 'warnMax' => 3.5, 'step' => '0.1', 'placeholder' => 'e.g. 2.0'],
+                ['key' => 'creat', 'label' => 'Serum creatinine', 'unit' => 'mg/dL', 'min' => 0.6, 'max' => 1.2, 'warnMin' => 0.5, 'warnMax' => 1.6, 'step' => '0.1', 'placeholder' => 'e.g. 0.9'],
+            ],
+            'eyes' => [
+                ['key' => 'iop', 'label' => 'Eye pressure (IOP)', 'unit' => 'mmHg', 'min' => 10, 'max' => 21, 'warnMin' => 8, 'warnMax' => 24, 'step' => '1', 'placeholder' => 'e.g. 15'],
+                ['key' => 'screen', 'label' => 'Unbroken screen time', 'unit' => 'min', 'min' => 0, 'max' => 20, 'warnMin' => 0, 'warnMax' => 45, 'step' => '5', 'placeholder' => 'e.g. 20'],
+            ],
+            'joints' => [
+                ['key' => 'activity', 'label' => 'Weekly physical activity', 'unit' => 'min / wk', 'min' => 150, 'max' => 420, 'warnMin' => 90, 'warnMax' => 600, 'step' => '10', 'placeholder' => 'e.g. 180'],
+                ['key' => 'vitd', 'label' => 'Vitamin D level', 'unit' => 'ng/mL', 'min' => 30, 'max' => 100, 'warnMin' => 20, 'warnMax' => 115, 'step' => '1', 'placeholder' => 'e.g. 42'],
+            ],
+        ];
+        return $catalog[$slug] ?? [];
     }
 
     /**

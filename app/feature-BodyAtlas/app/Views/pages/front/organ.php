@@ -44,6 +44,43 @@ $severityBadge = ['low' => 'sp-badge--info', 'medium' => 'sp-badge--warn', 'high
         </div>
       <?php endforeach; ?>
     </div>
+
+    <?php if (!empty($vitalMetrics)): ?>
+    <!-- Business Feature #2: Interactive Vital Signs Self-Check Calculator -->
+    <div class="sp-card mt-4 vitals-calc" id="vitalsCalc" data-specialty="<?= e($organ->getSpecialty()) ?>">
+      <div class="sp-card__body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <span class="sp-pill">Interactive Self-Check</span>
+            <h3 class="h5 mt-2 mb-0">Check your <?= e(strtolower($organ->getName())) ?> vitals</h3>
+          </div>
+          <span class="small text-muted">Compare your readings against healthy reference ranges</span>
+        </div>
+        <form class="row g-3 align-items-end" id="vitalsCalcForm" novalidate>
+          <?php foreach ($vitalMetrics as $m): ?>
+            <div class="col-sm-6 col-lg-4">
+              <label class="form-label small fw-semibold mb-1" for="vital_<?= e($m['key']) ?>">
+                <?= e($m['label']) ?> <span class="text-muted fw-normal">(<?= e($m['unit']) ?>)</span>
+              </label>
+              <input class="form-control" type="number" id="vital_<?= e($m['key']) ?>"
+                     step="<?= e($m['step']) ?>" placeholder="<?= e($m['placeholder']) ?>"
+                     data-vital-label="<?= e($m['label']) ?>"
+                     data-vital-unit="<?= e($m['unit']) ?>"
+                     data-vital-min="<?= e((string)$m['min']) ?>"
+                     data-vital-max="<?= e((string)$m['max']) ?>"
+                     data-vital-warn-min="<?= e((string)$m['warnMin']) ?>"
+                     data-vital-warn-max="<?= e((string)$m['warnMax']) ?>">
+            </div>
+          <?php endforeach; ?>
+          <div class="col-sm-6 col-lg-4 d-flex gap-2">
+            <button type="submit" class="sp-button">Evaluate vitals</button>
+            <button type="reset" class="sp-button sp-button--outline">Reset</button>
+          </div>
+        </form>
+        <div class="vitals-calc__results mt-3" id="vitalsCalcResults" hidden aria-live="polite"></div>
+      </div>
+    </div>
+    <?php endif; ?>
   </section>
 
   <!-- 2. Interactive symptom explorer & 3-tier clinical triage -->

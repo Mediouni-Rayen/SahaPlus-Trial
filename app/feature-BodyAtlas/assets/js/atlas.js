@@ -292,4 +292,98 @@
         });
       });
     }
+
+    /* ---------- Business Feature #2: Interactive Vital Signs Self-Check Calculator ---------- */
+    const vitalsForm = document.getElementById('vitalsCalcForm');
+    const vitalsResults = document.getElementById('vitalsCalcResults');
+    const vitalsWrap = document.getElementById('vitalsCalc');
+    if (vitalsForm && vitalsResults && vitalsWrap) {
+      const specialty = vitalsWrap.dataset.specialty || 'a specialist';
+
+      vitalsForm.addEventListener('reset', () => {
+        vitalsResults.hidden = true;
+        vitalsResults.innerHTML = '';
+      });
+
+      vitalsForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const inputs = [...vitalsForm.querySelectorAll('input[data-vital-label]')];
+        const evaluated = [];
+
+        inputs.forEach((input) => {
+          const raw = input.value.trim();
+          if (raw === '') return;
+          const val = Number(raw);
+          if (!Number.isFinite(val)) return;
+
+          const min = Number(input.dataset.vitalMin);
+          const max = Number(input.dataset.vitalMax);
+          const warnMin = Number(input.dataset.vitalWarnMin);
+          const warnMax = Number(input.dataset.vitalWarnMax);
+
+          let status = 'optimal';
+          let badgeClass = 'sp-badge--info';
+          let labelText = 'Optimal';
+          let advice = `Within healthy range (${min}–${max} ${input.dataset.vitalUnit}).`;
+
+          if (val < warnMin || val > warnMax) {
+            status = 'attention';
+            badgeClass = 'sp-badge--danger';
+            labelText = 'Attention needed';
+            advice = `Outside expected range (${min}–${max} ${input.dataset.vitalUnit}). Consider consulting ${specialty}.`;
+          } else if (val < min || val > max) {
+            status = 'borderline';
+            badgeClass = 'sp-badge--warn';
+            labelText = 'Borderline';
+            advice = `Slightly outside ${min}–${max} ${input.dataset.vitalUnit}. Re-measure at rest and monitor.`;
+          }
+
+          evaluated.push({
+            label: input.dataset.vitalLabel,
+            unit: input.dataset.vitalUnit,
+            val,
+            status,
+            badgeClass,
+            labelText,
+            advice,
+          });
+        });
+
+        vitalsResults.innerHTML = '';
+        if (evaluated.length === 0) {
+          vitalsResults.hidden = false;
+          vitalsResults.innerHTML = '<p class="mb-0 text-muted small">Enter at least one measurement above to evaluate your vitals.</p>';
+          return;
+        }
+
+        evaluated.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'vital-row';
+
+          const left = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = `${item.label}: ${item.val} ${item.unit}`;
+          const note = document.createElement('div');
+          note.className = 'vital-row__note';
+          note.textContent = item.advice;
+          left.append(strong, note);
+
+          const badge = document.createElement('span');
+          badge.className = `sp-badge ${item.badgeClass}`;
+          badge.textContent = item.labelText;
+
+          row.append(left, badge);
+          vitalsResults.append(row);
+        });
+
+        if (evaluated.some((i) => i.status === 'attention')) {
+          const warn = document.createElement('div');
+          warn.className = 'sp-alert sp-alert--danger mt-2';
+          warn.setAttribute('role', 'alert');
+          warn.textContent = `One or more readings are outside normal reference ranges. Please verify your measurement and consult a ${specialty} doctor (educational check only).`;
+          vitalsResults.append(warn);
+        }
+        vitalsResults.hidden = false;
+      });
+    }
   })();
