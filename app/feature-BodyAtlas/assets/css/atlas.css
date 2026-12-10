@@ -8,11 +8,36 @@
 .atlas-layer:hover { background: var(--sage-100); }
 .atlas-layer.is-active { color: #fff; background: var(--forest-800); }
 
-/* Silhouette */
-.atlas-figure { padding: 1.5rem 1rem 1rem; text-align: center; }
-.atlas-svg { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
-.atlas-body > * { fill: var(--sage-100); stroke: var(--sage-300); stroke-width: 2; }
+/* Realistic 2D Anatomical Body Silhouette (Saha+ theme) */
+.atlas-figure { padding: 1.5rem 1rem 1.1rem; text-align: center; background: linear-gradient(180deg, #fdfcf7 0%, #f5efe2 100%); }
+.atlas-svg { display: block; width: 100%; max-width: 315px; height: auto; margin: 0 auto; filter: drop-shadow(0 12px 24px rgba(31, 74, 53, .10)); }
+.atlas-real-body path { transition: fill var(--duration-medium) var(--ease), stroke var(--duration-medium) var(--ease), opacity var(--duration-medium) var(--ease); }
+
+/* System-aware anatomical shading when switching tabs */
+.atlas[data-layer="vital"] .atlas-part-core path { fill: #bfd8b1; stroke: #3f7a4a; }
+.atlas[data-layer="vital"] .atlas-part-limbs { opacity: .62; }
+.atlas[data-layer="muscular"] .atlas-part-limbs path,
+.atlas[data-layer="muscular"] .atlas-part-core path { fill: #e6cfc1; stroke: #b05d40; }
+.atlas[data-layer="nervous"] [data-part="head"],
+.atlas[data-layer="nervous"] [data-part="neck"] { fill: #bfd8b1; stroke: #1f4a35; }
+.atlas[data-layer="nervous"] .atlas-part-limbs,
+.atlas[data-layer="nervous"] .atlas-part-core { opacity: .55; }
+
 .atlas-hint { margin: .75rem 0 0; color: var(--muted); font-size: .8rem; }
+
+/* 3D Human Atlas trigger & Fullscreen Modal (Saha+ theme) */
+.atlas-3d-trigger { padding: .38rem .85rem; border: 1px solid var(--forest-800); border-radius: var(--radius-pill); color: #fff; background: var(--forest-800); font-size: .8rem; font-weight: 600; cursor: pointer; transition: background var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.atlas-3d-trigger:hover { background: var(--moss-600, #3f7a4a); transform: translateY(-1px); }
+.atlas-3d-modal { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(18, 48, 31, .55); backdrop-filter: blur(6px); }
+.atlas-3d-modal[hidden] { display: none; }
+.atlas-3d-modal__panel { display: flex; flex-direction: column; width: min(96vw, 1480px); height: 92vh; overflow: hidden; border: 1px solid #c8d6bd; border-radius: 18px; background: #f6f1e7; box-shadow: 0 24px 64px rgba(18, 48, 31, .32); }
+.atlas-3d-modal__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 1.15rem; color: #f6f1e7; background: #12301f; border-bottom: 1px solid #2b4736; }
+.atlas-3d-modal__credit { color: #b7cfa8; font-size: .8rem; }
+.atlas-3d-modal__link { color: #e4eddc; font-size: .82rem; font-weight: 600; text-decoration: none; padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(228, 237, 220, .35); }
+.atlas-3d-modal__link:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.atlas-3d-modal__close { padding: .35rem .85rem; border: 0; border-radius: 999px; color: #12301f; background: #e4eddc; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.atlas-3d-modal__close:hover { background: #fff; }
+.atlas-3d-modal__frame { flex: 1; width: 100%; height: 100%; border: 0; background: #f6f1e7; }
 
 .atlas-hotspot { cursor: pointer; transition: opacity var(--duration-medium) var(--ease); }
 .atlas-hotspot__dot { fill: var(--clay); stroke: #fff; stroke-width: 3; transition: r var(--duration-fast) var(--ease), fill var(--duration-fast) var(--ease); }
