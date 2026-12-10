@@ -90,11 +90,14 @@
         });
       });
 
-      // Fullscreen BodyParts3D 4.0 Human Atlas modal (lazy-loads iframe on first open)
+      // Fullscreen BodyParts3D 4.0 Human Atlas modal (portal to <body> so it sits above .sp-topbar)
       const open3d = document.getElementById('open3dExplorer');
       const close3d = document.getElementById('close3dExplorer');
       const modal3d = document.getElementById('atlas3dModal');
       const frame3d = document.getElementById('atlas3dFrame');
+      if (modal3d && modal3d.parentElement !== document.body) {
+        document.body.appendChild(modal3d);
+      }
 
       const set3dOpen = (show) => {
         if (!modal3d) return;
