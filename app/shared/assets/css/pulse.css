@@ -21,13 +21,13 @@
 
 /* ---------- Heart cursor (real mouse only; typing fields keep the text cursor) ---------- */
 @media (pointer: fine) {
-  html { cursor: url("../img/heart-cursor.svg") 4 4, auto; }
+  html { cursor: url("../img/heart-cursor.svg?v=2") 16 16, auto; }
   a[href], button:not(:disabled), summary, select, label, [role="button"], [type="checkbox"], [type="radio"], [type="submit"]:not(:disabled) {
-    cursor: url("../img/heart-cursor-link.svg") 4 4, pointer !important;
+    cursor: url("../img/heart-cursor-link.svg?v=2") 16 16, pointer !important;
   }
 }
-.pulse-ring { position: fixed; z-index: 9999; width: 26px; height: 26px; margin: -13px 0 0 -13px; overflow: visible; pointer-events: none; animation: pulse-ring .62s cubic-bezier(.2, .8, .3, 1) both; }
-.pulse-ring path { fill: none; stroke: var(--pomegranate); stroke-width: 2; }
+.pulse-ring { position: fixed; z-index: 9999; width: 40px; height: 40px; margin: -20px 0 0 -20px; font: 28px/40px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; text-align: center; pointer-events: none; animation: pulse-ring .62s cubic-bezier(.2, .8, .3, 1) both; }
+.pulse-trail { position: fixed; z-index: 9998; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @keyframes pulse-ring { 0% { opacity: 1; transform: scale(.4); } 28% { transform: scale(1.35); } 42% { transform: scale(1.15); } 100% { opacity: 0; transform: scale(2.7); } }
 @keyframes beat { 0%, 44%, 100% { transform: scale(1); } 14% { transform: scale(1.13); } 28% { transform: scale(1.02); } 36% { transform: scale(1.08); } }
 
@@ -139,7 +139,7 @@ a:hover { color: var(--pomegranate); }
 .auth-footer, .auth-footer a, .recaptcha-note, .recaptcha-note a { color: #cbdaf8; }
 @media (max-width: 575.980px) { .auth-card.sp-card { border-width: 6px; border-radius: 200px 200px 22px 22px; } }
 
-@media print { .pulse-switch, .pulse-ring { display: none; } }
+@media print { .pulse-switch, .pulse-ring, .pulse-trail { display: none; } }
 
 /* Content is readable at once: the entrance fades of the old kit hid it for up to a second on every page */
 [data-sp-reveal], .sp-enter, [data-sp-reveal].is-revealed, .sp-enter.is-revealed, .sp-card, .sp-stat-card, .sp-page-header, .sp-section-title, .sp-empty { opacity: 1; transform: none; animation: none; }
