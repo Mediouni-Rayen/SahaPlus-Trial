@@ -21,7 +21,7 @@
 
 /* ---------- Map ---------- */
 .medmap-map-card { overflow: hidden; padding: 0; }
-.medmap-map { height: 620px; background: #09101e; font-family: var(--font-body); z-index: 0; }
+.medmap-map { height: 620px; background: #aad3df; font-family: var(--font-body); z-index: 0; }
 @media (max-width: 991.98px) { .medmap-map { height: 440px; } }
 
 /* Markers: a coloured pin with a letter (H, C, D) – one colour per facility type */

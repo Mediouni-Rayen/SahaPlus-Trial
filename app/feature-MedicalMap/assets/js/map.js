@@ -67,12 +67,6 @@
     }
   });
 
-  // Darken everything outside the Tunisia rectangle (a big polygon with a hole).
-  L.polygon([
-    [[-85, -180], [-85, 180], [85, 180], [85, -180]],
-    [tunisia.getSouthWest(), tunisia.getNorthWest(), tunisia.getNorthEast(), tunisia.getSouthEast()]
-  ], { stroke: false, fillColor: '#09101e', fillOpacity: 0.72, interactive: false }).addTo(map);
-
   var markerLayer = L.layerGroup().addTo(map);
   var markersById = {};
   var facilitiesById = {};

@@ -188,7 +188,7 @@ The facility fields are written once (`app/Views/partials/facility_fields.php`) 
 ## Credits
 
 - Map library: [Leaflet](https://leafletjs.com/)
-- Tiles: Esri World Imagery, © OpenStreetMap contributors
+- Tiles: © OpenStreetMap contributors (same map as Blood Donation)
 - Theme: shared Saha+ UI kit (`app/shared`), Bootstrap 5
 
 > Saha+ is an educational project. It does not replace medical professionals.
