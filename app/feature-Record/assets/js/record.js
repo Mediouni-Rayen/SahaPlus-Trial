@@ -28,7 +28,10 @@
 
   // ================== ELEMENTS ==================
   const $ = (id) => document.getElementById(id);
-  const video = $("video"), blurCanvas = $("blurCanvas"), voiceOverlay = $("voiceOverlay");
+  const stage = $("stage"), video = $("video"), blurCanvas = $("blurCanvas"), voiceOverlay = $("voiceOverlay");
+  const voiceWave = $("voiceWave"), blurControls = $("blurControls"), blurRadius = $("blurRadius"), blurLevel = $("blurLevel");
+  const breathOverlay = $("breathOverlay"), breathCircle = $("breathCircle"), breathHint = $("breathHint");
+  const breathBtn = $("breathBtn"), breathCancelBtn = $("breathCancelBtn");
   const startBtn = $("startBtn"), stopBtn = $("stopBtn"), sendBtn = $("sendBtn");
   const statusEl = $("status"), timerEl = $("timer"), bar = $("bar");
 
@@ -37,6 +40,7 @@
   let samples = [];            // one entry per detection: { t: seconds, e: expression probabilities }
   let totalTicks = 0;          // number of detection attempts
   let startTime = 0, durationSec = 0, tickTimer = null, detectTimer = null, blurRaf = null;
+  let waveRaf = null, audioCtx = null, breathTimers = [];
   let busy = false, recordedBlob = null, recordedIsAudio = false, recordedMode = "video", lastUrl = null;
   let analysis = null;         // what is sent to the server
 
@@ -75,8 +79,129 @@
     }
   }
 
+  // ================== MODE CARDS, BLUR SLIDER, PROMPT CHIPS, BREATH ==================
+  function syncModeUi() {
+    const mode = getMode();
+    document.querySelectorAll(".ss-mode-card").forEach((card) => {
+      const radio = card.querySelector('input[name="mode"]');
+      card.classList.toggle("is-selected", !!(radio && radio.checked));
+    });
+    if (blurControls) blurControls.classList.toggle("hidden", mode !== "blur");
+  }
+  document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+    radio.addEventListener("change", syncModeUi);
+  });
+  syncModeUi();
+
+  function updateBlurLabel() {
+    if (!blurRadius || !blurLevel) return;
+    const px = Number(blurRadius.value) || 14;
+    const label = px <= 10 ? "Light" : px <= 18 ? "Medium" : "Deep";
+    blurLevel.textContent = `${label} (${px}px)`;
+  }
+  if (blurRadius) {
+    blurRadius.addEventListener("input", updateBlurLabel);
+    updateBlurLabel();
+  }
+
+  document.querySelectorAll("[data-prompt-chip]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const promptInput = $("prompt");
+      const promptIdInput = $("prompt_id");
+      promptInput.value = chip.dataset.promptChip || "";
+      if (promptIdInput) promptIdInput.value = chip.dataset.promptId || "";
+      if (chip.dataset.promptMode && !isRecording) {
+        const radio = document.querySelector(`input[name="mode"][value="${chip.dataset.promptMode}"]`);
+        if (radio) {
+          radio.checked = true;
+          radio.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      showError("prompt", "");
+      document.querySelectorAll("[data-prompt-chip]").forEach((c) => c.classList.toggle("is-active", c === chip));
+      promptInput.focus();
+    });
+  });
+
+  if ($("prompt")) {
+    $("prompt").addEventListener("input", () => {
+      if ($("prompt_id")) $("prompt_id").value = "";
+      document.querySelectorAll("[data-prompt-chip]").forEach((c) => c.classList.remove("is-active"));
+    });
+  }
+
+  function stopBreath() {
+    breathTimers.forEach((t) => clearTimeout(t));
+    breathTimers = [];
+    if (breathOverlay) breathOverlay.classList.add("hidden");
+    if (breathCircle) breathCircle.classList.remove("is-inhale", "is-hold", "is-exhale");
+  }
+
+  if (breathBtn && breathOverlay) {
+    breathBtn.addEventListener("click", () => {
+      stopBreath();
+      breathOverlay.classList.remove("hidden");
+      const phases = [
+        { delay: 0, cls: "is-inhale", label: "Inhale", hint: "Breathe in slowly… (4s)" },
+        { delay: 4000, cls: "is-hold", label: "Hold", hint: "Hold gently… (4s)" },
+        { delay: 8000, cls: "is-exhale", label: "Exhale", hint: "Release slowly… (4s)" },
+      ];
+      phases.forEach((p) => {
+        breathTimers.push(setTimeout(() => {
+          breathCircle.classList.remove("is-inhale", "is-hold", "is-exhale");
+          breathCircle.classList.add(p.cls);
+          breathCircle.textContent = p.label;
+          breathHint.textContent = p.hint;
+        }, p.delay));
+      });
+      breathTimers.push(setTimeout(stopBreath, 12000));
+    });
+  }
+  if (breathCancelBtn) breathCancelBtn.addEventListener("click", stopBreath);
+
+  // ================== VOICE VISUALIZER ==================
+  function stopVoiceWave() {
+    if (waveRaf) { cancelAnimationFrame(waveRaf); waveRaf = null; }
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  }
+
+  function startVoiceWave(stream) {
+    stopVoiceWave();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !voiceWave || !stream.getAudioTracks().length) return;
+    try {
+      audioCtx = new Ctx();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const ctx = voiceWave.getContext("2d");
+      const drawWave = () => {
+        analyser.getByteFrequencyData(data);
+        ctx.clearRect(0, 0, voiceWave.width, voiceWave.height);
+        const bars = 24;
+        const step = Math.max(1, Math.floor(data.length / bars));
+        const gap = voiceWave.width / bars;
+        ctx.fillStyle = "#b7cfa8";
+        for (let i = 0; i < bars; i++) {
+          const val = data[i * step] / 255;
+          const h = Math.max(6, val * (voiceWave.height - 8));
+          const x = i * gap + gap * 0.22;
+          const y = (voiceWave.height - h) / 2;
+          ctx.beginPath();
+          ctx.roundRect(x, y, gap * 0.56, h, 4);
+          ctx.fill();
+        }
+        waveRaf = requestAnimationFrame(drawWave);
+      };
+      drawWave();
+    } catch (e) { /* AudioContext optional */ }
+  }
+
   // ================== START ==================
   startBtn.addEventListener("click", async () => {
+    stopBreath();
     const prompt = $("prompt").value.trim();
     if (prompt.length > 200) { showError("prompt", "The prompt is limited to 200 characters."); return; }
     showError("prompt", "");
@@ -105,7 +230,8 @@
       blurCanvas.classList.remove("hidden");
       const ctx = blurCanvas.getContext("2d");
       const draw = () => {
-        ctx.filter = "blur(14px)";
+        const px = blurRadius ? Number(blurRadius.value) || 14 : 14;
+        ctx.filter = `blur(${px}px)`;
         ctx.drawImage(video, 0, 0, 640, 480);
         blurRaf = requestAnimationFrame(draw);
       };
@@ -114,6 +240,7 @@
       recordedIsAudio = false;
     } else if (mode === "voice") {
       voiceOverlay.classList.remove("hidden");
+      startVoiceWave(camStream);
       recStream = new MediaStream(camStream.getAudioTracks());
       recordedIsAudio = true;
     } else {
@@ -137,8 +264,11 @@
     startTime = Date.now();
     startBtn.disabled = true;
     stopBtn.disabled = false;
+    if (breathBtn) breathBtn.disabled = true;
     $("modes").disabled = true;
     $("results").classList.add("hidden");
+    if (stage) stage.classList.add("is-recording");
+    timerEl.classList.add("is-recording");
     statusEl.textContent = "Recording… analysing expressions";
 
     tickTimer = setInterval(onTick, 250);
@@ -182,10 +312,13 @@
     if (!recorder || recorder.state === "inactive") return;
     clearInterval(tickTimer); clearInterval(detectTimer);
     if (blurRaf) cancelAnimationFrame(blurRaf);
+    stopVoiceWave();
     durationSec = Math.max(1, Math.min(MAX_SECONDS, Math.round((Date.now() - startTime) / 1000)));
     recorder.stop();
     camStream.getTracks().forEach((t) => t.stop());
     stopBtn.disabled = true;
+    if (stage) stage.classList.remove("is-recording");
+    timerEl.classList.remove("is-recording");
     statusEl.textContent = "Analysing…";
   }
 
@@ -196,6 +329,16 @@
   }
 
   // ================== RESULTS ==================
+  $("timeline").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-seek]");
+    if (!btn) return;
+    const player = recordedIsAudio ? $("playbackAudio") : $("playback");
+    if (!player) return;
+    player.currentTime = Number(btn.dataset.seek) || 0;
+    player.play().catch(() => {});
+    $("timeline").querySelectorAll(".timeline__slice").forEach((s) => s.classList.toggle("is-active", s === btn));
+  });
+
   function showResults() {
     const n = samples.length;
     const avg = Object.fromEntries(KEYS.map((k) => [k, 0]));
@@ -231,9 +374,11 @@
     sendBtn.disabled = false;
     showError("send", "");
 
-    // Timeline
+    // Timeline (clickable slices)
     $("timeline").innerHTML = timeline
-      .map((m, i) => `<span class="timeline__slice" title="${fmt(i * SLICE_SECONDS)}: ${m || "no face"}">${m ? EMOJI[m] : "·"}</span>`)
+      .map((m, i) => `<button type="button" class="timeline__slice" data-seek="${i * SLICE_SECONDS}" title="${fmt(i * SLICE_SECONDS)}: ${m || "no face"}">`
+        + `<span class="timeline__emoji">${m ? EMOJI[m] : "·"}</span>`
+        + `<span class="timeline__time">${fmt(i * SLICE_SECONDS)}</span></button>`)
       .join("");
 
     // Not enough data
@@ -258,7 +403,7 @@
       .map(([k, v]) => `
         <div class="bar-row">
           <span class="name">${EMOJI[k]} ${k}</span>
-          <div class="track"><div class="fill" style="width:${(v * 100).toFixed(1)}%"></div></div>
+          <div class="track"><div class="fill fill--${k}" style="width:${(v * 100).toFixed(1)}%"></div></div>
           <span class="pct">${(v * 100).toFixed(1)}%</span>
         </div>`).join("");
 
@@ -315,6 +460,7 @@
     fd.append("csrf", CSRF);
     fd.append("mode", recordedMode);
     fd.append("prompt", $("prompt").value.trim());
+    fd.append("prompt_id", $("prompt_id") ? $("prompt_id").value : "");
     fd.append("therapist_id", $("therapist_id").value);
     fd.append("consent", "1");
     fd.append("duration", String(durationSec));
@@ -345,9 +491,14 @@
 
   // ================== NEW SESSION ==================
   $("againBtn").addEventListener("click", () => {
+    stopBreath();
+    stopVoiceWave();
     $("results").classList.add("hidden");
     $("modes").disabled = false;
     startBtn.disabled = false;
+    if (breathBtn) breathBtn.disabled = false;
+    if (stage) stage.classList.remove("is-recording");
+    timerEl.classList.remove("is-recording");
     timerEl.textContent = "00:00";
     bar.style.width = "0";
     statusEl.textContent = "Ready. Choose a mode and press Start.";
