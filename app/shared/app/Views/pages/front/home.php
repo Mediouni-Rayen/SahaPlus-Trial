@@ -3,7 +3,9 @@
  * Home page: one door per module.
  * The studs of each door draw the subject of the module (a dotted SVG line, see .door__studs).
  * @var list<Module> $modules
+ * @var list<array{0: int, 1: string, 2: string}> $chapters second, title and content of each chapter of the video
  */
+$video = static fn (string $name): string => asset('shared/assets/video/' . $name) . '?v=' . (string)@filemtime(__DIR__ . '/../../../../assets/video/' . $name);
 $drawings = [
     'body-atlas' => 'M12 1.500a2.700 2.700 0 1 1 0 5.400 2.700 2.700 0 1 1 0-5.400M4.500 11h15M12 9v7M12 16l-4 7M12 16l4 7',
     'health-tracker' => 'M0 13h5l2.500-7 5 14 3-9 1.500 2H24',
@@ -28,6 +30,7 @@ $needs = [
     <div>
       <h1>Saha means health. Come in.</h1>
       <p>Six doors, one account. Learn how your body works, find care anywhere in Tunisia, give blood, or say how you feel.</p>
+      <a class="tour-link" href="#tour" data-tour-play><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13L19 12Z"/></svg>Watch how it works <span>3:27</span></a>
     </div>
     <span class="home-hello__arabic" lang="ar" dir="rtl" aria-hidden="true">صحة</span>
     <svg class="home-line" viewBox="0 0 2000 90" aria-hidden="true"><path pathLength="1" d="M0 58H850l14-10 14 10h30l10 12 20-66 22 82 14-28h34l18-13 18 13H2000"/></svg>
@@ -56,6 +59,33 @@ $needs = [
       </li>
     <?php endforeach; ?>
   </ul>
+
+  <section class="tour" id="tour" aria-labelledby="tourTitle">
+    <div class="tour__screen" id="tourScreen">
+      <video id="tourVideo" controls playsinline preload="metadata" poster="<?= e($video('saha-tour.jpg')) ?>" aria-label="Guided tour of Saha+">
+        <source src="<?= e(base_url('index.php?page=tour-video&v=' . (string)@filemtime(__DIR__ . '/../../../../assets/video/saha-tour.mp4'))) ?>" type="video/mp4">
+        <track kind="subtitles" srclang="en" label="English" src="<?= e($video('saha-tour.en.vtt')) ?>" default>
+        <track kind="subtitles" srclang="fr" label="Français" src="<?= e($video('saha-tour.fr.vtt')) ?>">
+        <track kind="subtitles" srclang="ar" label="العربية" src="<?= e($video('saha-tour.ar.vtt')) ?>">
+      </video>
+    </div>
+    <div class="tour__side">
+      <h2 id="tourTitle">See how it works</h2>
+      <p>Follow Amira through the site, door by door. Choose a moment to jump straight to it.</p>
+      <ol class="tour__chapters">
+        <?php foreach ($chapters as [$second, $name, $about]): ?>
+          <li><button type="button" data-tour-time="<?= (int)$second ?>"><time><?= sprintf('%d:%02d', intdiv($second, 60), $second % 60) ?></time><span><b><?= e($name) ?></b> <?= e($about) ?></span></button></li>
+        <?php endforeach; ?>
+      </ol>
+      <div class="tour__subtitles" role="group" aria-label="Subtitles">
+        <span>Subtitles</span>
+        <button type="button" data-tour-subtitles="en" aria-pressed="true">English</button>
+        <button type="button" data-tour-subtitles="fr" aria-pressed="false" lang="fr">Français</button>
+        <button type="button" data-tour-subtitles="ar" aria-pressed="false" lang="ar">العربية</button>
+        <button type="button" data-tour-subtitles="" aria-pressed="false">Off</button>
+      </div>
+    </div>
+  </section>
 
   <section class="needs" aria-labelledby="needsTitle">
     <div class="needs__inner">

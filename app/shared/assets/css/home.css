@@ -39,6 +39,45 @@
 .door__does { display: block; margin-top: .4rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }
 .door__by { display: block; margin-top: .55rem; color: #33446e; font-size: .82rem; font-weight: 600; }
 
+/* ---------- Guided tour (video) ---------- */
+.tour-link { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.4rem; padding: .7rem 1.25rem .7rem .8rem; border-radius: 14px; color: #fff; background: var(--cobalt); font-weight: 700; text-decoration: none; transition: background .2s; }
+.tour-link:hover, .tour-link:focus-visible { color: #fff; background: var(--pomegranate); }
+.tour-link svg { width: 24px; height: 24px; fill: currentColor; }
+.tour-link span { color: #cbdaf8; font-weight: 500; }
+.tour-link:hover span { color: #fff; }
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 350px); gap: 1.500rem clamp(1.500rem, 3vw, 3rem); align-items: center; width: var(--page); margin: clamp(4rem, 8vw, 6.500rem) auto 0; scroll-margin-top: 100px; }
+.tour__screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 22px; background: var(--pomegranate); perspective: 1500px; }
+.tour__screen video { display: block; width: 100%; height: 100%; background: #0c1e4e; }
+.tour__screen.is-closed video { visibility: hidden; }
+.tour__screen video::cue { color: #fff; background: rgba(12, 30, 78, .86); font-family: "Figtree", "Segoe UI", sans-serif; }
+/* The same doors as above: they swing open when the visitor presses play. */
+.tour__door { position: absolute; z-index: 1; top: 0; bottom: 0; width: 50.100%; background-size: 200% 100%; transition: transform .85s cubic-bezier(.5, .05, .3, 1); backface-visibility: hidden; }
+.tour__door--left { left: 0; background-position: left; transform-origin: left; }
+.tour__door--right { right: 0; background-position: right; transform-origin: right; }
+.tour__screen.is-opening .tour__door--left { transform: rotateY(100deg); }
+.tour__screen.is-opening .tour__door--right { transform: rotateY(-100deg); }
+.tour__play { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding-top: 34%; border: 0; background: none; }
+.tour__play span { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.500rem .75rem 1.100rem; border-radius: 999px; color: #fff; background: var(--pomegranate); font-family: var(--font-display); font-size: clamp(.95rem, 1.300vw, 1.200rem); font-weight: 700; }
+.tour__play:hover span { color: var(--cobalt-deep); background: #fff; }
+.tour__play svg { width: 26px; height: 26px; fill: currentColor; }
+.tour__screen.is-opening .tour__play { display: none; }
+.tour h2 { margin: 0; font-size: clamp(1.700rem, 2.600vw, 2.400rem); letter-spacing: -.035em; line-height: 1.1; }
+.tour__side > p { margin: .6rem 0 1rem; color: var(--muted); }
+.tour__chapters { margin: 0 -.7rem; padding: 0; list-style: none; }
+.tour__chapters button { display: flex; gap: .8rem; width: 100%; padding: .42rem .7rem; border: 0; border-radius: 11px; color: #33446e; background: none; font-size: .92rem; line-height: 1.4; text-align: left; }
+.tour__chapters time { flex: none; width: 2.300rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tour__chapters b { color: var(--cobalt-deep); }
+.tour__chapters button:hover { background: var(--cobalt-tint); }
+.tour__chapters button[aria-current="true"] { color: #dfe8fb; background: var(--cobalt); }
+.tour__chapters button[aria-current="true"] :is(b, time) { color: #fff; }
+.tour__subtitles { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: 1rem; font-size: .88rem; }
+.tour__subtitles span { margin-right: .3rem; color: var(--muted); }
+.tour__subtitles button { min-height: 34px; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 999px; color: #33446e; background: #fff; font-weight: 600; }
+.tour__subtitles button[aria-pressed="true"] { border-color: var(--cobalt); color: #fff; background: var(--cobalt); }
+@media (max-width: 1099.980px) { .tour { grid-template-columns: 1fr; } .tour__chapters { columns: 2; } .tour__chapters li { break-inside: avoid; } }
+@media (max-width: 599.980px) { .tour__chapters { columns: 1; } .tour__play { padding-top: 37%; } .tour__play span { padding: .45rem 1.100rem .45rem .8rem; font-size: .85rem; } .tour__screen { border-radius: 14px; } }
+@media (prefers-reduced-motion: reduce) { .tour__door { transition: none; } }
+
 /* ---------- "What do you need?" ---------- */
 .needs { margin-top: clamp(4rem, 9vw, 7rem); padding: clamp(3rem, 7vw, 5.500rem) 0; background: var(--cobalt); }
 .needs__inner { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 6rem); width: var(--page); margin: 0 auto; }
@@ -54,6 +93,7 @@
 .home-190 { background: var(--pomegranate); }
 .home-190 a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; width: var(--page); margin: 0 auto; padding: 1.500rem 0; color: #fff; font-family: var(--font-display); font-size: clamp(1.100rem, 2vw, 1.500rem); font-weight: 700; text-decoration: none; }
 .home-190 b { font-size: clamp(2.200rem, 4.500vw, 3.600rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.home-190 a:hover, .home-190 a:focus-visible { color: #fff; }
 .home-190 a:hover b { animation: beat .9s ease-in-out infinite; }
 .home-foot { width: var(--page); margin: 0 auto; padding: 1.750rem 0 2.500rem; color: var(--muted); font-size: .9rem; }
 

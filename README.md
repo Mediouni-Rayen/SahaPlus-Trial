@@ -21,6 +21,7 @@ Saha+ is an all-in-one digital health platform that connects health literacy, he
 - **Mental Health SafeSpace** – video, privacy-blur or voice-only recordings sent to a therapist for asynchronous follow-up, with an emotion timeline.
 - **Guardrailed AI Health Assistant** – curated answers from reliable sources with 3-tier triage (informational / consult a professional / urgent).
 - **Personal Health Dashboard and Tracker** – track your personal health, progress, recovery and plan your medicine intake schedule.
+- **Guided Tour Video** – a 3-minute narrated video on the home page, with chapters and subtitles in English, French and Arabic.
 - **User Management & Security** – registration with e-mail confirmation, login by password or face recognition, reCAPTCHA v3, password recovery by e-mail/SMS, roles (patient, therapist, administrator) and a Back Office for user CRUD. Details: [app/feature-User/README.md](app/feature-User/README.md).
 
 ## Tech Stack
