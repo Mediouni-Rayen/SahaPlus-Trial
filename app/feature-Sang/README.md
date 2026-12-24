@@ -1,117 +1,87 @@
-# 🩸 Santé – Plateforme de don de sang
+# Saha+ — Gestion des dons de sang
 
-Application web (PHP / MySQL) qui relie **donneurs**, **centres de transfusion** et **administrateurs** : suivre les stocks de sang, repérer les besoins urgents, localiser les hôpitaux accessibles sur une carte et réserver un don.
+Application pédagogique PHP 8 / MySQL, architecture MVC faite main, PDO, JavaScript natif et interface française responsive. Compatible avec XAMPP sous Windows.
 
-## Fonctionnalités
+## 1. Prérequis
 
-| Profil | Ce qu'il peut faire |
-|---|---|
-| **Visiteur** | Voir la carte des centres, consulter les besoins urgents, consulter la matrice de compatibilité |
-| **Patient / Donneur** | Vérifier son éligibilité, réserver un rendez-vous (avec nom et coordonnées **ou en anonyme**), annuler son rendez-vous |
-| **Administrateur** | Gérer les stocks de sang, gérer les rendez-vous (statuts) |
+- XAMPP avec PHP 8.1 ou supérieur et MySQL/MariaDB.
+- Extension PHP activée : `pdo_mysql` (nécessaire pour la connexion MySQL).
+- Navigateur récent. Une connexion Internet est nécessaire pour les polices Google et la carte Leaflet ; les formulaires et l'administration ne dépendent pas de la carte.
 
-### La carte
-- Carte interactive (Leaflet + OpenStreetMap) intégrée à la page d'accueil.
-- Marqueurs colorés selon l'état du stock : 🟢 normal · 🟠 besoin · 🔴 critique.
-- Filtre **Accès PMR uniquement**.
-- Bouton **Le plus proche de moi** : géolocalisation, 3 centres les plus proches avec la distance en km, lien d'itinéraire.
-- Fenêtre d'information par centre avec lien direct vers la prise de rendez-vous.
+Dans `C:\xampp\php\php.ini`, vérifier que ces lignes sont actives (sans `;`) :
 
-## Technologies
-PHP 8+ (PDO) · MySQL / MariaDB · HTML5 · CSS3 · JavaScript · [Leaflet](https://leafletjs.com) 1.9.4 · OpenStreetMap
-
-## Structure du projet
-
-```
-sante-app/
-├── index.php                          → redirige vers le module
-├── README.md
-├── shared/css/theme.css               → thème vert pastel commun
-└── feature-BloodDonation/
-    ├── index.php                      → point d'entrée (routeur)
-    ├── app/
-    │   ├── Controllers/
-    │   │   ├── Front/   HomeController, BookingController
-    │   │   └── Back/    StockController, AppointmentAdminController
-    │   ├── Models/      Database, Facility, BloodStock, DonationAppointment
-    │   ├── Views/       layout_front.php, layout.php, pages/front, pages/back
-    │   ├── helpers.php
-    │   └── routes.php
-    ├── assets/          css/app.css, js/map.js, js/app.js
-    ├── config/config.php
-    ├── database/schema.sql
-    └── docs/CAHIER_DES_CHARGES.md
+```ini
+extension=pdo_mysql
 ```
 
-## Pages
-- Présentation : http://localhost:8000/feature-Presentation/index.php (page d'accueil du projet)
-- Application : http://localhost:8000/feature-BloodDonation/index.php (barre rouge Visiteur / Patient / Admin)
+Redémarrer Apache après toute modification de `php.ini`.
 
-## Installation (VS Code)
+## 2. Installation neuve sous XAMPP
 
-**Prérequis** : PHP 8.0+ avec l'extension `pdo_mysql`, MySQL ou MariaDB (XAMPP / WAMP / Laragon), une connexion internet (tuiles de la carte et Leaflet).
+1. Décompresser le dossier `don_sang_complet` dans `C:\xampp\htdocs\`.
+2. Ouvrir le panneau XAMPP et démarrer **Apache** et **MySQL**.
+3. Ouvrir `http://localhost/phpmyadmin`.
+4. Choisir **Importer**, sélectionner `database/schema.sql`, puis lancer l'importation. Le script crée `don_de_sang` et les tables de démonstration.
+5. Ouvrir `config/config.php` et vérifier les paramètres de connexion. Par défaut : hôte `127.0.0.1`, base `don_de_sang`, utilisateur `root`, mot de passe vide (configuration XAMPP locale classique).
+6. Créer votre hash de mot de passe administrateur depuis **XAMPP Shell** :
 
-1. **Base de données** : démarrer MySQL, ouvrir phpMyAdmin, importer `feature-BloodDonation/database/schema.sql` (crée la base `don_de_sang`, les tables et des données de démonstration).
-2. **Configuration** : adapter `feature-BloodDonation/config/config.php` (hôte, utilisateur, mot de passe MySQL, mot de passe admin).
-3. **Lancement** : ouvrir le dossier `sante-app` dans VS Code, puis dans le terminal, **à la racine** :
-   ```bash
-   php -S localhost:8000
-   ```
-4. Ouvrir http://localhost:8000
-
-> Lancer le serveur depuis la racine est important : sinon le dossier `shared/` n'est pas servi et le style ne s'applique pas.
-
-## Accès administrateur
-- URL : http://localhost:8000/feature-BloodDonation/index.php?r=login
-- Mot de passe par défaut : `admin123` → **à modifier** dans `config/config.php` (`admin_password`).
-
-## Routes
-
-| Méthode | Route (`?r=`) | Description |
-|---|---|---|
-| GET | `home` | Carte, besoins urgents, compatibilité |
-| GET / POST | `book` | Éligibilité, formulaire de réservation, mes rendez-vous |
-| POST | `cancel` | Annuler un rendez-vous |
-| GET / POST | `login` · GET `logout` | Connexion / déconnexion admin |
-| GET | `admin` | Gestion des stocks |
-| POST | `stock/save` · `stock/delete` | Ajouter, modifier, supprimer un stock |
-| GET | `admin/appointments` | Gestion des rendez-vous |
-| POST | `admin/appointments/status` | Changer le statut d'un rendez-vous |
-
-## Modèle de données
-
-```
-BloodStock (0..*) ── (1) Facility (1) ── (0..*) DonationAppointment
+```bash
+php -r "echo password_hash('VotreMotDePasseFort', PASSWORD_DEFAULT), PHP_EOL;"
 ```
 
-- **facilities** : id, name, city, lat, lng, accessible
-- **blood_stocks** : id, bloodType (O- … AB+), quantity, urgencyLevel (normal / low / critical), facility_id, updatedAt
-- **donation_appointments** : id, user_id, facility_id, bloodType, date, status (pending / confirmed / done / cancelled), is_anonymous, name, contact
+Copier le hash obtenu dans `config/config.php` à la clé `admin_password_hash`, ou définir la variable d'environnement `ADMIN_PASSWORD_HASH`. Ne jamais mettre le mot de passe en clair dans le code ou dans Git.
+7. Ouvrir `http://localhost/don_sang_complet/index.php`.
 
-**Règles**
-- Niveau d'urgence automatique : quantité < 5 → `critical`, < 15 → `low`, sinon `normal` (modifiable à la main par l'admin).
-- Éligibilité : âge 18 à 65 ans, poids ≥ 50 kg, dernier don il y a au moins 8 semaines, bonne santé.
-- Don anonyme : nom et coordonnées ne sont **pas enregistrés** ; le rendez-vous est rattaché à une session navigateur pour pouvoir l'annuler.
+Pour se connecter, ouvrir le lien **Admin** et utiliser le mot de passe choisi à l'étape 6.
 
-## Ajouter ou modifier un hôpital
-Ajouter une ligne dans la table `facilities` (phpMyAdmin) avec ses coordonnées GPS (`lat`, `lng`) et `accessible` = 1 ou 0. Il apparaît automatiquement sur la carte.
-> Les coordonnées et l'accessibilité fournies dans `schema.sql` sont des **données de démonstration approximatives** : à vérifier avant tout usage réel.
+## 3. Mise à jour d'une base existante
 
-## Dépannage
+- Faire une sauvegarde via phpMyAdmin avant toute migration.
+- Ne pas réimporter `schema.sql` dans une base déjà utilisée.
+- Vérifier que les migrations v2 et v3 ont déjà été appliquées. Si la base correspond à la version précédente du projet (avec la contrainte `chk_blood_stock_quantity` créée par v3), exécuter `database/migration_v4.sql` dans phpMyAdmin.
+- La migration v4 abaisse le maximum de stock à 1000. Avant de l'exécuter, vérifier qu'aucune quantité n'est supérieure à 1000 avec la requête commentée dans le fichier.
 
-| Problème | Solution |
-|---|---|
-| « Erreur base de données » | Importer `schema.sql` et vérifier `config/config.php` |
-| `could not find driver` | Activer `extension=pdo_mysql` dans `php.ini` |
-| Page sans style | Lancer `php -S` depuis la racine `sante-app` |
-| Carte grise / vide | Vérifier la connexion internet (Leaflet et tuiles OSM) |
-| « Le plus proche de moi » ne répond pas | Autoriser la localisation dans le navigateur (fonctionne sur `localhost`) |
-| Port 8000 occupé | Utiliser un autre port : `php -S localhost:8080` |
+## 4. Configuration
 
-## Limites connues
-- Pas de protection CSRF, mot de passe admin unique stocké dans la config : convient à un projet pédagogique, pas à une mise en production.
-- Pas de gestion de comptes utilisateurs : le patient est identifié par sa session navigateur.
-- Les stocks ne sont pas décrémentés automatiquement quand un don passe à `done`.
+Les variables d'environnement prises en charge sont :
 
-## Pistes d'amélioration
-Comptes utilisateurs et authentification, protection CSRF, mise à jour automatique des stocks, notifications par e-mail/SMS, tableau de bord avec statistiques, export PDF/Excel, autres modules (`feature-AI`, `feature-BodyAtlas`…).
+- `DB_HOST` (défaut `127.0.0.1`)
+- `DB_NAME` (défaut `don_de_sang`)
+- `DB_USER` (défaut `root`)
+- `DB_PASS` (défaut vide)
+- `ADMIN_PASSWORD_HASH` (hash créé avec `password_hash`)
+
+`config/config.example.php` est un modèle de configuration. Les identifiants réels ne doivent pas être commités.
+
+## 5. Fonctionnalités présentes
+
+- Front Office : accueil, carte des centres, besoins en stocks, réservation, anonymat, liste personnelle, modification/annulation, suivi par code.
+- Back Office : connexion, tableau de bord, stocks, rendez-vous, gestion des centres.
+- Règles métier conservées : créneaux prédéfinis, un rendez-vous actif par donneur, un rendez-vous actif par centre/créneau/date, délai de 56 jours après un don marqué effectué, transitions de statuts et incrément du stock dans une transaction.
+- Contrôles renforcés : validation serveur des champs, validation JavaScript, téléphone tunisien réel, code de suivi normalisé, date maximale de 60 jours, dimanche fermé par défaut, créneaux passés/occupés, limitation des tentatives par IP, CSRF, échappement HTML, requêtes préparées, honeypot, session admin limitée à 30 minutes.
+- Les créneaux sont centralisés dans `DonationAppointment::SLOTS` et leur disponibilité est consultable via `GET index.php?r=slots&facility=ID&date=YYYY-MM-DD`.
+
+## 6. Paramètres à confirmer
+
+- Dimanche est considéré fermé par défaut ; adapter `notClosedDay()` si les centres ont d'autres jours d'ouverture.
+- Le délai de 56 jours et les bornes d'âge/poids sont des règles indicatives de démonstration, pas un avis médical. La décision d'aptitude appartient au personnel de santé.
+- Les centres, coordonnées, stocks et données de démonstration doivent être vérifiés auprès des établissements.
+- La capacité est actuellement d'un seul rendez-vous actif par centre/créneau/date. Le système multi-places n'est pas activé.
+
+## 7. Vérification
+
+Voir `docs/TESTS.md`, `docs/CONTROLE_DE_SAISIE.md`, `docs/GIT_WORKFLOW.md` et `docs/ARGUMENTAIRE_SOUTENANCE.md`. Les vérifications automatisées effectuées sur cette livraison sont la syntaxe PHP, la syntaxe JavaScript et des cas unitaires du validateur. Le fonctionnement MySQL/XAMPP doit être confirmé sur le poste Windows avec les extensions ci-dessus : l'environnement de préparation ne contient pas le pilote `pdo_mysql` ni un serveur MySQL.
+
+## 8. Arborescence
+
+```text
+don_sang_complet/
+├── app/Controllers/{Front,Back}/
+├── app/Models/
+├── app/Views/{pages,layouts}/
+├── assets/{css,js}/
+├── shared/assets/{css,js,img}/
+├── config/
+├── database/{schema.sql,migration_v2.sql,migration_v3.sql,migration_v4.sql}
+└── docs/
+```

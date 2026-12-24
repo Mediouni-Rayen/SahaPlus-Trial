@@ -1,0 +1,5 @@
+.vscode/
+.DS_Store
+.env
+config/config.local.php
+*.log
