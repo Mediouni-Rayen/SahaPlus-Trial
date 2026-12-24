@@ -13,3 +13,8 @@
 .sp-modal button { cursor: pointer; }
 
 .hp-field { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; opacity: 0 !important; }
+
+/* An empty message must take no room: it pushed the button away while it was being pressed, so the first click was lost. */
+.field-error:empty{display:none}
+/* The status badge keeps its own height beside the name of the centre. */
+.result-top .status-pill{align-self:flex-start}
