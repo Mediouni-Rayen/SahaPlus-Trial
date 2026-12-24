@@ -15,7 +15,7 @@ final class ModuleController extends Controller
     public function go(): void
     {
         $folder = self::MODULES[$this->input('module')] ?? 'feature-BodyAtlas';
-        redirect(rtrim(dirname(module_path()), '/') . '/' . $folder . '/index.php');
+        redirect(app_path() . '/' . $folder . '/index.php');
     }
 
     /** index.php without ?page= : admins go to the dashboard, users to their account, visitors to login. */

@@ -11,7 +11,7 @@ final class ProfileController extends Controller
             'title' => 'My account', 'currentPage' => 'account', 'breadcrumb' => ['Saha+', 'My account'],
             'user' => $user, 'activity' => $this->latestActivity(8, $user->getId()), 'smsReady' => (new Sms())->isConfigured(),
             // SafeSpace (Record module): patients follow their sessions, therapists / admins review them
-            'safeSpaceUrl' => dirname(module_path()) . '/feature-Record/index.php',
+            'safeSpaceUrl' => app_path() . '/feature-Record/index.php',
             'canReview' => AuthController::can('recordings.review'),
         ]);
     }

@@ -14,7 +14,7 @@ $shared = __DIR__ . '/../../../../shared/app/Views';
   <span class="sp-botanical sp-botanical--top" aria-hidden="true"></span>
   <span class="sp-botanical sp-botanical--bottom" aria-hidden="true"></span>
   <main class="auth-shell" id="authMain">
-    <a class="auth-brand" href="<?= e(dirname(module_path()) . '/feature-BodyAtlas/index.php') ?>" aria-label="Saha+ home">
+    <a class="auth-brand" href="<?= e(app_path() . '/feature-BodyAtlas/index.php') ?>" aria-label="Saha+ home">
       <span class="sp-brand-mark"><img src="<?= e(asset('shared/assets/img/saha-mark.svg')) ?>" alt=""></span>
       <span class="sp-brand-word">Saha<span>+</span></span>
     </a>

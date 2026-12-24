@@ -18,6 +18,16 @@ function module_path(): string
     return rtrim($dir, '/');
 }
 
+/**
+ * Folder that contains all the Saha+ modules in the URL ('' when the site root is app/).
+ * dirname() alone is not enough: on Windows, dirname('/feature-User') gives '\', and a link
+ * starting with '\/' is read by browsers as '//host' (a website named "feature-bodyatlas").
+ */
+function app_path(): string
+{
+    return rtrim(str_replace('\\', '/', dirname(module_path())), '/');
+}
+
 /** Link to a page of this module: url('login'), url('admin-user-edit', ['id' => 3]) */
 function url(string $page, array $params = []): string
 {
@@ -46,7 +56,7 @@ function asset(string $path): string
     $shared = str_starts_with($path, 'shared/');
     $file = ($shared ? dirname(__DIR__, 2) : dirname(__DIR__)) . '/' . $path;
     $version = is_file($file) ? '?v=' . filemtime($file) : '';
-    return ($shared ? dirname(module_path()) : module_path()) . '/' . $path . $version;
+    return ($shared ? app_path() : module_path()) . '/' . $path . $version;
 }
 
 /** Shared-template helper: links of the shared sidebar are resolved by this module's router. */
