@@ -1,0 +1,67 @@
+/* Saha+ home page: a wall in Sidi Bou Said with one studded door per module. */
+.home { --page: min(1440px, 100% - clamp(2rem, 6vw, 6rem)); overflow: hidden; }
+@media (min-width: 768px) { .sp-app-frame:has(.home) > .sp-topbar { display: none; } }
+
+/* ---------- Greeting ---------- */
+.home-hello { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1rem 3rem; width: var(--page); margin-inline: auto; padding: clamp(1.5rem, 4vh, 3rem) 0 clamp(3.500rem, 8vw, 5.500rem); }
+.home-hello h1 { max-width: 13ch; margin: 0; font-size: clamp(2.500rem, 5.600vw, 5.100rem); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; }
+.home-hello p { max-width: 46ch; margin: 1.1rem 0 0; color: var(--muted); font-size: clamp(1rem, 1.300vw, 1.18rem); }
+.home-hello__arabic { color: var(--pomegranate); font-family: var(--font-display); font-size: clamp(6rem, 17vw, 15.500rem); font-weight: 800; line-height: .9; }
+.home-line { position: absolute; bottom: 12px; left: 50%; width: 2000px; max-width: none; height: 90px; overflow: visible; transform: translateX(-50%); pointer-events: none; }
+.home-line path { fill: none; stroke: var(--pomegranate); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: home-line 1.900s .15s cubic-bezier(.5, 0, .2, 1) forwards; }
+@keyframes home-line { to { stroke-dashoffset: 0; } }
+
+/* ---------- Doors ---------- */
+.doors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(1rem, 1.900vw, 2rem); width: var(--page); margin: 0 auto; padding: 0; list-style: none; }
+.door { display: block; color: inherit; text-decoration: none; }
+.door__frame { position: relative; display: block; aspect-ratio: 5 / 8; overflow: hidden; border: 9px solid #fff; border-radius: 999px 999px 8px 8px; outline: 1px solid var(--line); background: var(--pomegranate); perspective: 760px; }
+.door__room { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .7rem; padding-top: 14%; color: #fff; font-family: var(--font-display); font-weight: 700; }
+.door__room svg { width: 46%; min-width: 44px; fill: none; stroke: currentColor; stroke-width: 1.400; stroke-linecap: round; stroke-linejoin: round; }
+.door__leaf { position: absolute; top: 0; bottom: 0; width: 50.200%; overflow: hidden; background: var(--paint); transition: transform .75s cubic-bezier(.3, .85, .3, 1); backface-visibility: hidden; }
+.door__leaf svg { position: absolute; top: 0; width: 200%; max-width: none; height: 100%; }
+.door__leaf--left { left: 0; transform-origin: left; box-shadow: inset -2px 0 0 rgba(6, 15, 45, .4); animation: door-left .9s calc(1s + var(--i) * 110ms) ease-in-out 1; }
+.door__leaf--right { right: 0; transform-origin: right; animation: door-right .9s calc(1s + var(--i) * 110ms) ease-in-out 1; }
+.door__leaf--left svg { left: 0; }
+.door__leaf--right svg { right: 0; }
+.door__studs { fill: none; stroke: #060f2d; stroke-linecap: round; }
+.door__panel { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 2; }
+.door__heart { fill: var(--pomegranate-bright); }
+@keyframes door-left { 45% { transform: rotateY(30deg); } }
+@keyframes door-right { 45% { transform: rotateY(-30deg); } }
+.door:hover .door__leaf--left, .door:focus-visible .door__leaf--left { transform: rotateY(76deg); }
+.door:hover .door__leaf--right, .door:focus-visible .door__leaf--right { transform: rotateY(-76deg); }
+.door:hover .door__room svg, .door:focus-visible .door__room svg { animation: beat 1s .25s ease-in-out infinite; }
+.door:focus-visible { outline: 0; }
+.door:focus-visible .door__frame { outline: 3px solid var(--pomegranate); outline-offset: 3px; }
+@media (hover: none) { .door:active .door__leaf--left { transform: rotateY(76deg); } .door:active .door__leaf--right { transform: rotateY(-76deg); } }
+.door__name { display: block; margin-top: 1rem; color: var(--cobalt-deep); font-family: var(--font-display); font-size: clamp(1.05rem, 1.350vw, 1.250rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.door:hover .door__name { color: var(--pomegranate); }
+.door__does { display: block; margin-top: .4rem; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.door__by { display: block; margin-top: .55rem; color: #33446e; font-size: .82rem; font-weight: 600; }
+
+/* ---------- "What do you need?" ---------- */
+.needs { margin-top: clamp(4rem, 9vw, 7rem); padding: clamp(3rem, 7vw, 5.500rem) 0; background: var(--cobalt); }
+.needs__inner { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 6rem); width: var(--page); margin: 0 auto; }
+.needs h2 { margin: 0; color: #fff; font-size: clamp(1.900rem, 3.600vw, 3.100rem); line-height: 1.08; letter-spacing: -.035em; }
+.needs__inner > div > p { max-width: 34ch; margin: 1rem 0 0; color: #cbdaf8; }
+.needs ul { margin: 0; padding: 0; list-style: none; }
+.needs li + li { border-top: 1px solid rgba(168, 193, 238, .3); }
+.needs li a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1.05rem 0; color: #fff; font-family: var(--font-display); font-size: clamp(1.100rem, 1.900vw, 1.500rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.3; text-decoration: none; transition: padding .3s cubic-bezier(.3, .85, .3, 1), color .15s; }
+.needs li a span { flex: none; color: #a8c1ee; font-family: var(--font-body); font-size: .9rem; letter-spacing: 0; }
+.needs li a:hover, .needs li a:focus-visible { padding-left: 1rem; color: #ffb3c5; }
+.needs :focus-visible { outline-color: #fff; }
+
+.home-190 { background: var(--pomegranate); }
+.home-190 a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; width: var(--page); margin: 0 auto; padding: 1.500rem 0; color: #fff; font-family: var(--font-display); font-size: clamp(1.100rem, 2vw, 1.500rem); font-weight: 700; text-decoration: none; }
+.home-190 b { font-size: clamp(2.200rem, 4.500vw, 3.600rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.home-190 a:hover b { animation: beat .9s ease-in-out infinite; }
+.home-foot { width: var(--page); margin: 0 auto; padding: 1.750rem 0 2.500rem; color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 1099.980px) { .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2.750rem; } }
+@media (max-width: 767.980px) {
+  .home-hello { grid-template-columns: 1fr; padding-bottom: 6.500rem; }
+  .home-hello__arabic { order: -1; justify-self: end; font-size: 7.500rem; }
+  .needs__inner { grid-template-columns: 1fr; }
+  .needs li a { flex-direction: column; gap: .15rem; }
+}
+@media (max-width: 599.980px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } .door__does { font-size: .87rem; } }

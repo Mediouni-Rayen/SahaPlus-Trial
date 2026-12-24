@@ -8,7 +8,8 @@ final class HomeController extends Controller
         $title = 'Welcome';
         $currentPage = 'home';
         $modules = Module::all();
-        $this->viewData = compact('title', 'currentPage', 'modules');
+        $stylesheets = ['shared/assets/css/home.css'];
+        $this->viewData = compact('title', 'currentPage', 'modules', 'stylesheets');
         $this->renderFront('home');
     }
 

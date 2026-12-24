@@ -1,33 +1,72 @@
-<?php /** @var list<Module> $modules */ ?>
-<div class="container-fluid px-3 px-lg-5 py-4 py-lg-5">
-  <header class="sp-page-header" data-sp-reveal>
-    <div class="sp-page-header__copy">
-      <h1>Welcome to Saha+</h1>
-      <p>One platform to understand your body, find care, express how you feel and get safe health guidance.</p>
+<?php
+/**
+ * Home page: one door per module.
+ * The studs of each door draw the subject of the module (a dotted SVG line, see .door__studs).
+ * @var list<Module> $modules
+ */
+$drawings = [
+    'body-atlas' => 'M12 1.500a2.700 2.700 0 1 1 0 5.400 2.700 2.700 0 1 1 0-5.400M4.500 11h15M12 9v7M12 16l-4 7M12 16l4 7',
+    'health-tracker' => 'M0 13h5l2.500-7 5 14 3-9 1.500 2H24',
+    'health-map' => 'M12 23s-8-7.500-8-13.300a8 8 0 0 1 16 0C20 15.500 12 23 12 23ZM12 7a2.700 2.700 0 1 1 0 5.400A2.700 2.700 0 1 1 12 7',
+    'blood-donation' => 'M12 1s7.500 8.600 7.500 14a7.500 7.500 0 0 1-15 0C4.500 9.600 12 1 12 1ZM8.300 15.500a3.700 3.700 0 0 0 3.700 3.700',
+    'mental-health' => 'M1.500 10v4M5 7v10M8.500 9.500v5M12 2.500v19M15.500 7.500v9M19 4.500v15M22.500 10v4',
+    'health-guide' => 'M2 3h20v13.500H12L6.500 22v-5.500H2ZM12 6v7.500M8.200 9.750h7.600',
+];
+$paints = ['#1b4db3', '#143a8c', '#2a67cf', '#17439f', '#1f58c2', '#123380'];
+$heart = 'M100 236c-7-5.800-19-14-19-25 0-7 5-11 10-11 4 0 7.300 2.300 9 5.700 1.700-3.400 5-5.700 9-5.700 5 0 10 4 10 11 0 11-12 19.200-19 25Z';
+$needs = [
+    ['Find the nearest emergency service', 'Health Map', '../feature-MedicalMap/index.php?page=specialty&id=12'],
+    ['Understand where it hurts', 'Body Atlas', '../feature-BodyAtlas/index.php?page=body-atlas'],
+    ['Take my medicine on time', 'Health Tracker', '../feature-HealthTracker/index.php?page=treatment-schedule'],
+    ['Give blood near me', 'Blood Donation', '../feature-Sang/index.php?r=book'],
+    ['Talk about how I feel', 'SafeSpace', '../feature-Record/index.php?page=record'],
+    ['Ask a health question', 'AI Assistant', '../feature-AI/index.php?page=assistant'],
+];
+?>
+<div class="home">
+  <header class="home-hello">
+    <div>
+      <h1>Saha means health. Come in.</h1>
+      <p>Six doors, one account. Learn how your body works, find care anywhere in Tunisia, give blood, or say how you feel.</p>
     </div>
-    <a class="sp-button sp-button--outline" href="<?= e(base_url('index.php?page=components')) ?>">UI kit preview</a>
+    <span class="home-hello__arabic" lang="ar" dir="rtl" aria-hidden="true">صحة</span>
+    <svg class="home-line" viewBox="0 0 2000 90" aria-hidden="true"><path pathLength="1" d="M0 58H850l14-10 14 10h30l10 12 20-66 22 82 14-28h34l18-13 18 13H2000"/></svg>
   </header>
 
-  <div class="sp-section-title" data-sp-reveal><div><h2>Our modules</h2><p>Each module is developed by one team member and reuses this shared template.</p></div></div>
-  <div class="row g-4">
-    <?php foreach ($modules as $module): ?>
-      <div class="col-md-6 col-xl-4" data-sp-reveal>
-        <article class="sp-card h-100"><div class="sp-card__body d-flex flex-column h-100">
-          <div class="d-flex justify-content-between align-items-start gap-2">
-            <span class="sp-pill"><?= e($module->owner) ?></span>
-            <span class="sp-badge <?= $module->status === 'ready' ? 'sp-badge--info' : 'sp-badge--neutral' ?>"><?= e($module->statusLabel()) ?></span>
-          </div>
-          <h3 class="h4 mt-3 mb-2"><?= e($module->name) ?></h3>
-          <p class="flex-grow-1"><?= e($module->description) ?></p>
-          <?php if ($module->isAvailable()): ?>
-            <a class="sp-button sp-button--primary align-self-start" href="<?= e($module->url()) ?>">Open module</a>
-          <?php else: ?>
-            <span class="sp-button sp-button--soft align-self-start" aria-disabled="true">Coming soon</span>
-          <?php endif; ?>
-        </div></article>
-      </div>
+  <ul class="doors">
+    <?php foreach ($modules as $index => $module): $drawing = $drawings[$module->key] ?? $drawings['health-tracker']; ?>
+      <li>
+        <a class="door" href="<?= e($module->url()) ?>" style="--i: <?= (int)$index ?>; --paint: <?= $paints[$index % count($paints)] ?>">
+          <span class="door__frame" aria-hidden="true">
+            <span class="door__room"><svg viewBox="0 0 24 24"><path d="<?= $drawing ?>"/></svg>Come in</span>
+            <?php foreach (['left', 'right'] as $side): ?>
+              <span class="door__leaf door__leaf--<?= $side ?>"><svg viewBox="0 0 200 320" preserveAspectRatio="none">
+                <path class="door__panel" d="M22 300V104a78 78 0 0 1 156 0v196ZM100 0v320"/>
+                <path class="door__studs" stroke-width="6" stroke-dasharray="0 12.500" d="M12 316V100a88 88 0 0 1 176 0v216"/>
+                <path class="door__studs" stroke-width="6" stroke-dasharray="0 12.300" d="M32 258h136M32 276h136M32 294h136"/>
+                <g transform="translate(46 76) scale(4.500)"><path class="door__studs" stroke-width="1.350" stroke-dasharray="0 2.050" d="<?= $drawing ?>"/></g>
+                <path class="door__heart" d="<?= $heart ?>"/>
+              </svg></span>
+            <?php endforeach; ?>
+          </span>
+          <span class="door__name"><?= e($module->name) ?></span>
+          <span class="door__does"><?= e($module->description) ?></span>
+          <span class="door__by">Made by <?= e($module->owner) ?></span>
+        </a>
+      </li>
     <?php endforeach; ?>
-  </div>
+  </ul>
 
-  <div class="sp-alert mt-4" role="note" data-sp-reveal><span aria-hidden="true">●</span><div>Saha+ is an educational project. It does not replace medical professionals.</div></div>
+  <section class="needs" aria-labelledby="needsTitle">
+    <div class="needs__inner">
+      <div><h2 id="needsTitle">What do you need today?</h2><p>Go straight to it. You may be asked to log in for the pages that keep your personal data.</p></div>
+      <ul>
+        <?php foreach ($needs as [$need, $where, $link]): ?>
+          <li><a href="<?= e($link) ?>"><?= e($need) ?><span><?= e($where) ?></span></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  </section>
+  <div class="home-190"><a href="tel:190">In an emergency, call SAMU first <b>190</b></a></div>
+  <p class="home-foot">Saha+ is a student project from Esprit School of Engineering. It does not replace a doctor.</p>
 </div>

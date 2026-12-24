@@ -135,11 +135,11 @@ function saha_forbidden(array $user): never
     $labels = ['patient' => 'Patient', 'therapist' => 'Therapist', 'admin' => 'Administrator'];
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>Access denied | Saha+</title></head>'
-        . '<body style="display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f1e7;font-family:system-ui,sans-serif;color:#1b2a21">'
-        . '<main style="max-width:440px;padding:2.5rem 2rem;border-radius:22px;background:#fffdf7;box-shadow:0 8px 24px rgba(31,74,53,.09);text-align:center">'
-        . '<p style="margin:0;color:#c9794a;font-size:3.5rem;font-weight:700">403</p><h1>Access denied</h1>'
+        . '<body style="display:grid;place-items:center;min-height:100vh;margin:0;background:#f3f6fc;font-family:system-ui,sans-serif;color:#131b36">'
+        . '<main style="max-width:440px;padding:2.5rem 2rem;border-radius:22px;background:#ffffff;box-shadow:0 8px 24px rgba(20, 58, 140,.09);text-align:center">'
+        . '<p style="margin:0;color:#d91c4b;font-size:3.5rem;font-weight:700">403</p><h1>Access denied</h1>'
         . '<p>Your role (<strong>' . $esc($labels[$user['role']] ?? $user['role']) . '</strong>) does not allow you to open this page.</p>'
-        . '<a href="' . $esc(saha_user_url('profile')) . '" style="display:inline-block;padding:.7rem 1.2rem;border-radius:999px;background:#1f4a35;color:#f6f1e7;text-decoration:none">Back to my account</a>'
+        . '<a href="' . $esc(saha_user_url('profile')) . '" style="display:inline-block;padding:.7rem 1.2rem;border-radius:999px;background:#143a8c;color:#f3f6fc;text-decoration:none">Back to my account</a>'
         . '</main></body></html>';
     exit;
 }
