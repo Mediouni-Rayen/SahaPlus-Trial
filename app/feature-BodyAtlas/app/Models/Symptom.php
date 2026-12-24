@@ -1,59 +1,145 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * A symptom linked to an organ (table `symptom`).
+ * Relationship: each Symptom belongs to exactly ONE Organ (foreign key organ_id).
+ *
+ * Model = data only (workshop MVC): private attributes, getters/setters, fromArray().
+ * SQL queries (including JOIN with `organ`) live in the controllers.
+ */
 final class Symptom
 {
+    /** Severity levels stored in the database => label shown to users. */
+    public const SEVERITIES = [
+        'low' => 'Low',
+        'medium' => 'Medium',
+        'high' => 'High',
+    ];
+
     public function __construct(
-        public int $id,
-        public string $name,
-        public string $description,
-        public string $severity,   // low | medium | high
-        public int $organId
+        private int $id,
+        private string $name,
+        private string $description,
+        private string $severity,
+        private int $organId,
+        private string $organName = '',
+        private string $organSlug = '',
+        private string $organSpecialty = ''
     ) {}
 
-    /** Prototype data – will be replaced by a database query (PDO) later. */
-    /** @return list<Symptom> */
-    public static function all(): array
+    /* ---------- Getters / setters (attributes are private) ---------- */
+
+    public function getId(): int
     {
-        $rows = [
-            [1, 'Headache', 'Pain or pressure in the head.', 'low'],
-            [1, 'Dizziness', 'Feeling light-headed or that the room is spinning.', 'medium'],
-            [1, 'Memory problems', 'Forgetting recent events more than usual.', 'medium'],
-            [1, 'Sudden confusion', 'Difficulty thinking clearly that appears suddenly.', 'high'],
-            [2, 'Chest tightness', 'A feeling of pressure or squeezing in the chest.', 'high'],
-            [2, 'Palpitations', 'Feeling your heart beating fast or irregularly.', 'medium'],
-            [2, 'Shortness of breath', 'Breathlessness during light effort or at rest.', 'high'],
-            [2, 'Swollen ankles', 'Fluid building up in the lower legs.', 'medium'],
-            [3, 'Persistent cough', 'A cough lasting more than three weeks.', 'medium'],
-            [3, 'Wheezing', 'A whistling sound when breathing.', 'medium'],
-            [3, 'Shortness of breath', 'Feeling you cannot get enough air.', 'high'],
-            [4, 'Heartburn', 'Burning feeling behind the breastbone after meals.', 'low'],
-            [4, 'Bloating', 'A full, tight feeling in the abdomen.', 'low'],
-            [4, 'Nausea', 'Feeling like you need to vomit.', 'medium'],
-            [5, 'Fatigue', 'Tiredness that does not go away with rest.', 'low'],
-            [5, 'Yellow skin', 'Yellowing of the skin or the white of the eyes.', 'high'],
-            [5, 'Upper-right pain', 'Pain under the ribs on the right side.', 'medium'],
-            [6, 'Frequent urination', 'Needing to urinate more often than usual.', 'low'],
-            [6, 'Lower back pain', 'Pain on one side of the lower back.', 'medium'],
-            [6, 'Foamy urine', 'Urine with persistent bubbles.', 'medium'],
-            [7, 'Blurred vision', 'Difficulty seeing sharp details.', 'medium'],
-            [7, 'Red eyes', 'Redness with itching or discharge.', 'low'],
-            [7, 'Eye strain', 'Tired, dry eyes after screen use.', 'low'],
-            [8, 'Joint pain', 'Pain in a joint during movement or at rest.', 'low'],
-            [8, 'Stiffness', 'Difficulty moving a joint, often in the morning.', 'low'],
-            [8, 'Muscle cramps', 'Sudden painful tightening of a muscle.', 'low'],
-            [8, 'Swollen joint', 'A joint that is swollen, warm or red.', 'medium'],
-        ];
-        $items = [];
-        foreach ($rows as $i => [$organId, $name, $description, $severity]) {
-            $items[] = new self($i + 1, $name, $description, $severity, $organId);
-        }
-        return $items;
+        return $this->id;
     }
 
-    /** @return list<Symptom> */
-    public static function byOrgan(int $organId): array
+    public function setId(int $id): void
     {
-        return array_values(array_filter(self::all(), fn (self $s) => $s->organId === $organId));
+        $this->id = $id;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function getSeverity(): string
+    {
+        return $this->severity;
+    }
+
+    public function setSeverity(string $severity): void
+    {
+        $this->severity = $severity;
+    }
+
+    public function getOrganId(): int
+    {
+        return $this->organId;
+    }
+
+    public function setOrganId(int $organId): void
+    {
+        $this->organId = $organId;
+    }
+
+    public function getOrganName(): string
+    {
+        return $this->organName;
+    }
+
+    public function setOrganName(string $organName): void
+    {
+        $this->organName = $organName;
+    }
+
+    public function getOrganSlug(): string
+    {
+        return $this->organSlug;
+    }
+
+    public function setOrganSlug(string $organSlug): void
+    {
+        $this->organSlug = $organSlug;
+    }
+
+    public function getOrganSpecialty(): string
+    {
+        return $this->organSpecialty;
+    }
+
+    public function setOrganSpecialty(string $organSpecialty): void
+    {
+        $this->organSpecialty = $organSpecialty;
+    }
+
+    public function severityLabel(): string
+    {
+        return self::SEVERITIES[$this->severity] ?? ucfirst($this->severity);
+    }
+
+    /** Values of this symptom in the shape expected by the Back Office form. */
+    public function toFormData(): array
+    {
+        return [
+            'name' => $this->name,
+            'description' => $this->description,
+            'severity' => $this->severity,
+            'organId' => $this->organId,
+        ];
+    }
+
+    /**
+     * Converts one database row (optionally joined with `organ`) into a Symptom object.
+     */
+    public static function fromArray(array $row): self
+    {
+        return new self(
+            (int)$row['id'],
+            (string)$row['name'],
+            (string)$row['description'],
+            (string)$row['severity'],
+            (int)$row['organ_id'],
+            (string)($row['organ_name'] ?? ''),
+            (string)($row['organ_slug'] ?? ''),
+            (string)($row['organ_specialty'] ?? '')
+        );
     }
 }

@@ -19,7 +19,12 @@ if (!function_exists('base_url')) {
 if (!function_exists('asset')) {
     function asset(string $path): string
     {
-        return base_url($path);
+        $url = base_url($path);
+        $file = dirname(__DIR__) . '/' . ltrim($path, '/');
+        if (is_file($file)) {
+            $url .= '?v=' . filemtime($file);
+        }
+        return $url;
     }
 }
 

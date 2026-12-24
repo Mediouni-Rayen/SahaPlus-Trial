@@ -1,113 +1,269 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * An organ or body part displayed on the Body Atlas (table `organ`).
+ * Relationship: one Organ (1) has 0..* Symptoms.
+ *
+ * Model = data only (workshop MVC): private attributes, getters/setters, fromArray().
+ * SQL queries live in the controllers (Controller.php, OrganAdminController, BodyAtlasController).
+ */
 final class Organ
 {
-    /**
-     * @param list<array{0: string, 1: string}> $vitals  [label, normal range]
-     * @param list<string> $preventionTips
-     * @param list<string> $redFlags
-     */
+    /** System layers offered on the Body Atlas and in the Back Office form. */
+    public const SYSTEMS = [
+        'vital' => 'Vital organs',
+        'muscular' => 'Muscular & Skeletal',
+        'nervous' => 'Mental & Nervous',
+    ];
+
+    /** Common medical specialties offered in the Back Office form. */
+    public const SPECIALTIES = [
+        'Cardiology',
+        'Gastroenterology',
+        'Hepatology',
+        'Nephrology',
+        'Neurology',
+        'Ophthalmology',
+        'Orthopedics',
+        'Pulmonology',
+        'Dermatology',
+        'Endocrinology',
+        'General medicine',
+    ];
+
     public function __construct(
-        public int $id,
-        public string $slug,
-        public string $name,
-        public string $system,
-        public string $description,
-        public string $function,
-        public array $vitals,
-        public array $preventionTips,
-        public array $redFlags,
-        public string $specialty,
-        public string $image = ''
+        private int $id,
+        private string $slug,
+        private string $name,
+        private string $system,
+        private string $description,
+        private string $function,
+        private string $vitals,
+        private string $preventionTips,
+        private string $redFlags,
+        private string $specialty,
+        private string $image = '',
+        private int $hotspotX = 150,
+        private int $hotspotY = 300
     ) {}
 
-    /** Prototype data – will be replaced by a database query (PDO) later. */
-    /** @return list<Organ> */
-    public static function all(): array
+    /* ---------- Getters / setters (attributes are private) ---------- */
+
+    public function getId(): int
     {
-        return [
-            new self(1, 'brain', 'Brain', 'nervous',
-                'The control center of the body, made of billions of nerve cells.',
-                'Controls thoughts, memory, emotions, movement and the work of every other organ.',
-                [['Sleep', '7–9 h / night'], ['Blood pressure', '< 120/80 mmHg']],
-                ['Sleep at regular hours', 'Stay physically active', 'Protect your head (helmet, seatbelt)', 'Keep learning new things'],
-                ['Sudden weakness or numbness on one side of the face or body', 'Sudden trouble speaking or understanding', 'Worst headache of your life', 'Seizure or loss of consciousness'],
-                'Neurology'),
-            new self(2, 'heart', 'Heart', 'vital',
-                'A muscular pump about the size of a fist, located in the middle of the chest.',
-                'Pumps blood through the body, delivering oxygen and nutrients to every cell.',
-                [['Resting heart rate', '60–100 BPM'], ['Blood pressure', '< 120/80 mmHg'], ['Cholesterol (LDL)', '< 100 mg/dL']],
-                ['Walk at least 30 minutes a day', 'Limit salt and fried food', 'Do not smoke', 'Check your blood pressure regularly'],
-                ['Chest pain or pressure lasting more than a few minutes', 'Pain spreading to the arm, jaw or back', 'Sudden shortness of breath', 'Fainting'],
-                'Cardiology'),
-            new self(3, 'lungs', 'Lungs', 'vital',
-                'Two spongy organs in the chest that fill with air at every breath.',
-                'Bring oxygen into the blood and remove carbon dioxide.',
-                [['Breathing rate', '12–20 / min'], ['Oxygen saturation (SpO2)', '95–100 %']],
-                ['Avoid tobacco and second-hand smoke', 'Exercise to strengthen breathing', 'Air your home every day', 'Get vaccinated against flu'],
-                ['Severe difficulty breathing', 'Blue lips or fingertips', 'Coughing up blood', 'Chest pain when breathing'],
-                'Pulmonology'),
-            new self(4, 'stomach', 'Stomach', 'vital',
-                'A J-shaped organ in the upper abdomen, part of the digestive system.',
-                'Stores and breaks down food using acid and enzymes.',
-                [['Digestion time', '2–5 h'], ['Meals', '3 regular meals / day']],
-                ['Eat slowly and at regular times', 'Limit spicy food, coffee and alcohol', 'Do not lie down right after eating', 'Drink enough water'],
-                ['Vomiting blood or "coffee grounds"', 'Black, tarry stools', 'Sudden severe abdominal pain', 'Unexplained weight loss'],
-                'Gastroenterology'),
-            new self(5, 'liver', 'Liver', 'vital',
-                'The largest internal organ, on the right side of the upper abdomen.',
-                'Filters toxins from the blood, produces bile and stores energy.',
-                [['ALT (liver enzyme)', '7–56 U/L'], ['Bilirubin', '0.1–1.2 mg/dL']],
-                ['Limit alcohol', 'Keep a healthy weight', 'Get vaccinated against hepatitis B', 'Avoid unnecessary medication'],
-                ['Yellow skin or eyes (jaundice)', 'Swollen abdomen', 'Dark urine and pale stools', 'Confusion or extreme drowsiness'],
-                'Hepatology'),
-            new self(6, 'kidneys', 'Kidneys', 'vital',
-                'Two bean-shaped organs in the lower back, on each side of the spine.',
-                'Filter the blood, remove waste through urine and balance body fluids.',
-                [['Water intake', '1.5–2 L / day'], ['Creatinine', '0.6–1.2 mg/dL']],
-                ['Drink water regularly', 'Limit salt', 'Control blood pressure and blood sugar', 'Avoid overusing painkillers'],
-                ['Blood in the urine', 'Very little or no urine', 'Severe pain in the side or lower back', 'Swelling of legs and face'],
-                'Nephrology'),
-            new self(7, 'eyes', 'Eyes', 'nervous',
-                'Sensory organs that capture light and send images to the brain.',
-                'Allow vision: focus, colors, depth and movement.',
-                [['Visual acuity', '10/10'], ['Eye pressure', '10–21 mmHg']],
-                ['Take breaks from screens (20-20-20 rule)', 'Wear sunglasses in strong sun', 'Have an eye exam every 1–2 years', 'Eat fruits and vegetables'],
-                ['Sudden loss of vision', 'Flashes of light or a curtain over vision', 'Severe eye pain with redness', 'Chemical splash in the eye'],
-                'Ophthalmology'),
-            new self(8, 'joints', 'Joints & Muscles', 'muscular',
-                'The musculoskeletal system: bones, joints and the muscles that move them.',
-                'Supports the body, protects organs and allows every movement.',
-                [['Physical activity', '150 min / week'], ['Vitamin D', '30–100 ng/mL']],
-                ['Warm up before sport', 'Keep a good posture at your desk', 'Lift heavy objects with your legs', 'Eat calcium-rich food'],
-                ['Joint that looks deformed after a fall', 'Unable to put weight on a leg', 'Hot, red and swollen joint with fever', 'Numbness after a back injury'],
-                'Orthopedics'),
-        ];
+        return $this->id;
     }
 
-    public static function findBySlug(string $slug): ?self
+    public function setId(int $id): void
     {
-        foreach (self::all() as $organ) {
-            if ($organ->slug === $slug) {
-                return $organ;
-            }
-        }
-        return null;
+        $this->id = $id;
     }
 
-    public static function findById(int $id): ?self
+    public function getSlug(): string
     {
-        foreach (self::all() as $organ) {
-            if ($organ->id === $id) {
-                return $organ;
-            }
-        }
-        return null;
+        return $this->slug;
     }
+
+    public function setSlug(string $slug): void
+    {
+        $this->slug = $slug;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function getSystem(): string
+    {
+        return $this->system;
+    }
+
+    public function setSystem(string $system): void
+    {
+        $this->system = $system;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function getFunction(): string
+    {
+        return $this->function;
+    }
+
+    public function setFunction(string $function): void
+    {
+        $this->function = $function;
+    }
+
+    public function getVitals(): string
+    {
+        return $this->vitals;
+    }
+
+    public function setVitals(string $vitals): void
+    {
+        $this->vitals = $vitals;
+    }
+
+    public function getPreventionTips(): string
+    {
+        return $this->preventionTips;
+    }
+
+    public function setPreventionTips(string $preventionTips): void
+    {
+        $this->preventionTips = $preventionTips;
+    }
+
+    public function getRedFlags(): string
+    {
+        return $this->redFlags;
+    }
+
+    public function setRedFlags(string $redFlags): void
+    {
+        $this->redFlags = $redFlags;
+    }
+
+    public function getSpecialty(): string
+    {
+        return $this->specialty;
+    }
+
+    public function setSpecialty(string $specialty): void
+    {
+        $this->specialty = $specialty;
+    }
+
+    public function getImage(): string
+    {
+        return $this->image;
+    }
+
+    public function setImage(string $image): void
+    {
+        $this->image = $image;
+    }
+
+    public function getHotspotX(): int
+    {
+        return $this->hotspotX;
+    }
+
+    public function setHotspotX(int $hotspotX): void
+    {
+        $this->hotspotX = $hotspotX;
+    }
+
+    public function getHotspotY(): int
+    {
+        return $this->hotspotY;
+    }
+
+    public function setHotspotY(int $hotspotY): void
+    {
+        $this->hotspotY = $hotspotY;
+    }
+
+    /* ---------- Helper methods for views ---------- */
 
     public function systemLabel(): string
     {
-        return ['vital' => 'Vital organs', 'muscular' => 'Muscular & Skeletal', 'nervous' => 'Mental & Nervous'][$this->system] ?? $this->system;
+        return self::SYSTEMS[$this->system] ?? $this->system;
+    }
+
+    /**
+     * Parses `vitals` lines ("Label: Value") into [label, value] pairs for the Front Office cards.
+     * @return list<array{0: string, 1: string}>
+     */
+    public function vitalsList(): array
+    {
+        $pairs = [];
+        foreach (self::splitLines($this->vitals) as $line) {
+            if (str_contains($line, ':')) {
+                [$label, $value] = explode(':', $line, 2);
+                $pairs[] = [trim($label), trim($value)];
+            } else {
+                $pairs[] = [$line, 'Healthy range'];
+            }
+        }
+        return $pairs;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function preventionTipsList(): array
+    {
+        return self::splitLines($this->preventionTips);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function redFlagsList(): array
+    {
+        return self::splitLines($this->redFlags);
+    }
+
+    /** Values of this organ in the shape expected by the Back Office form. */
+    public function toFormData(): array
+    {
+        return [
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'system' => $this->system,
+            'specialty' => $this->specialty,
+            'description' => $this->description,
+            'function' => $this->function,
+            'vitals' => $this->vitals,
+            'preventionTips' => $this->preventionTips,
+            'redFlags' => $this->redFlags,
+            'image' => $this->image,
+            'hotspotX' => (string)$this->hotspotX,
+            'hotspotY' => (string)$this->hotspotY,
+        ];
+    }
+
+    /** Converts one database row (snake_case columns) into an Organ object. */
+    public static function fromArray(array $row): self
+    {
+        return new self(
+            (int)$row['id'],
+            (string)$row['slug'],
+            (string)$row['name'],
+            (string)$row['system'],
+            (string)$row['description'],
+            (string)$row['function'],
+            (string)$row['vitals'],
+            (string)$row['prevention_tips'],
+            (string)$row['red_flags'],
+            (string)$row['specialty'],
+            (string)($row['image'] ?? ''),
+            (int)($row['hotspot_x'] ?? 150),
+            (int)($row['hotspot_y'] ?? 300)
+        );
+    }
+
+    /** @return list<string> */
+    private static function splitLines(string $text): array
+    {
+        $lines = preg_split('/\R/u', trim($text)) ?: [];
+        return array_values(array_filter(array_map('trim', $lines), static fn (string $line): bool => $line !== ''));
     }
 }
