@@ -110,8 +110,8 @@ try {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Health Tracker - Setup required</title>
         <style>
-            body { margin: 0; padding: 3rem 1rem; background: #f6f1e7; color: #24352d; font: 16px/1.6 Arial, sans-serif; }
-            main { max-width: 680px; margin: auto; padding: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px #24352d12; }
+            body { margin: 0; padding: 3rem 1rem; background: #f3f6fc; color: #1a263d; font: 16px/1.6 Arial, sans-serif; }
+            main { max-width: 680px; margin: auto; padding: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px #1a263d12; }
             h1 { margin-top: 0; }
         </style>
     </head>

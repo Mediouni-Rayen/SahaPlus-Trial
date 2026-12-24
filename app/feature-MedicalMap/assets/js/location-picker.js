@@ -18,7 +18,7 @@
   var map = L.map(pickerElement, { maxBounds: tunisia.pad(0.12), maxBoundsViscosity: 1, minZoom: 5 });
   map.fitBounds(tunisia);
   L.tileLayer(config.provider.url, { attribution: config.provider.attribution, maxZoom: config.provider.maxZoom }).addTo(map);
-  L.rectangle(tunisia, { color: '#1f4a35', weight: 1, fill: false, dashArray: '6 4', interactive: false }).addTo(map);
+  L.rectangle(tunisia, { color: '#143a8c', weight: 1, fill: false, dashArray: '6 4', interactive: false }).addTo(map);
 
   var marker = null;
 

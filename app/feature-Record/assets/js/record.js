@@ -183,7 +183,7 @@
         const bars = 24;
         const step = Math.max(1, Math.floor(data.length / bars));
         const gap = voiceWave.width / bars;
-        ctx.fillStyle = "#b7cfa8";
+        ctx.fillStyle = "#a8c1ee";
         for (let i = 0; i < bars; i++) {
           const val = data[i * step] / 255;
           const h = Math.max(6, val * (voiceWave.height - 8));

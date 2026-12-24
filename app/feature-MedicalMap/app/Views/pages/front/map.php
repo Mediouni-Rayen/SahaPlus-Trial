@@ -80,7 +80,7 @@ $jsConfig = [
             <?php endforeach; ?>
           </select>
         </label>
-        <label class="medmap-type"><input type="checkbox" name="emergency" value="1"><span class="medmap-dot" style="background:#c8453b" aria-hidden="true"></span>Emergency service only</label>
+        <label class="medmap-type"><input type="checkbox" name="emergency" value="1"><span class="medmap-dot" style="background:#c22a2a" aria-hidden="true"></span>Emergency service only</label>
         <input type="hidden" name="lat" id="medmapLat"><input type="hidden" name="lng" id="medmapLng">
         <button class="sp-button sp-button--soft" type="button" id="medmapNearClear" hidden>Clear my position</button>
         <span class="small text-muted" id="medmapNearHint">Uses your location, or click on the map to choose a point.</span>

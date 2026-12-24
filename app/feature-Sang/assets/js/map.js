@@ -20,7 +20,7 @@
  document.getElementById('near')?.addEventListener('click',()=>{
   if(!navigator.geolocation){window.spToast?.('La géolocalisation n’est pas disponible.', { variant: 'danger' });return;}
   navigator.geolocation.getCurrentPosition(p=>{const {latitude:la,longitude:lo}=p.coords,only=document.getElementById('onlyAcc')?.checked;if(me)me.remove();
-   me=L.circleMarker([la,lo],{radius:9,color:'#1f3a2e',fillColor:'#8fcba6',fillOpacity:1}).addTo(map).bindPopup('Votre position');
+   me=L.circleMarker([la,lo],{radius:9,color:'#132444',fillColor:'#789de2',fillOpacity:1}).addTo(map).bindPopup('Votre position');
    const top=F.filter(f=>!only||f.accessible).map(f=>({...f,d:km(la,lo,f.lat,f.lng)})).sort((a,b)=>a.d-b.d).slice(0,3);
    const container=document.getElementById('nearest');container.replaceChildren();
    top.forEach(f=>{const item=document.createElement('div');item.className='nearest-item';const label=document.createElement('span');label.textContent=`${f.name} — ${f.d.toFixed(1)} km`;const a=document.createElement('a');a.className='text-link';a.href=route(f);a.target='_blank';a.rel='noopener noreferrer';a.textContent='Itinéraire →';item.append(label,a);container.append(item);});

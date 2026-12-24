@@ -1,25 +1,25 @@
 /* Medical Map – Back Office additions (the admin theme itself is shared/assets/css/admin.css) */
-.medmap-picker { height: 340px; border: 1px solid #b9cbae; border-radius: 11px; z-index: 0; }
-.medmap-picker.is-invalid { border-color: #c8453b; }
+.medmap-picker { height: 340px; border: 1px solid #9fb4da; border-radius: 11px; z-index: 0; }
+.medmap-picker.is-invalid { border-color: #c22a2a; }
 .medmap-form-narrow { max-width: 760px; }
-.content-area .card-footer { border-color: #e2e4d7; padding: 1rem 1.25rem; }
+.content-area .card-footer { border-color: #d1dcf0; padding: 1rem 1.25rem; }
 
 /* Reject with a reason: the small form opens under the button */
 .medmap-reject { position: relative; vertical-align: top; }
 .medmap-reject > summary { list-style: none; }
 .medmap-reject > summary::-webkit-details-marker { display: none; }
 .medmap-reject__form { position: absolute; right: 0; z-index: 5; width: 280px; margin-top: .35rem; padding: .75rem;
-  background: #fff; border: 1px solid #e2e4d7; border-radius: 11px; box-shadow: 0 8px 24px rgba(31, 74, 53, .14); white-space: normal; }
+  background: #fff; border: 1px solid #d1dcf0; border-radius: 11px; box-shadow: 0 8px 24px rgba(20, 58, 140, .14); white-space: normal; }
 
 /* Dashboard: horizontal bars */
 .medmap-bar { display: grid; grid-template-columns: 9.5rem 1fr 2rem; align-items: center; gap: .6rem; margin-bottom: .45rem; font-size: .9rem; }
-.medmap-bar__track { height: .6rem; border-radius: 99px; background: #ecefe4; overflow: hidden; }
-.medmap-bar__fill { display: block; height: 100%; border-radius: 99px; background: #1f4a35; }
+.medmap-bar__track { height: .6rem; border-radius: 99px; background: #e3eaf6; overflow: hidden; }
+.medmap-bar__fill { display: block; height: 100%; border-radius: 99px; background: #143a8c; }
 .medmap-bar__value { text-align: right; font-weight: 600; }
 
 /* Facility form: the "specialties offered" checkboxes */
-.medmap-specialty-picker { margin: 0; padding: .75rem .9rem; border: 1px solid #e2e4d7; border-radius: 11px; }
-.medmap-specialty-picker.is-invalid { border-color: #c8453b; }
+.medmap-specialty-picker { margin: 0; padding: .75rem .9rem; border: 1px solid #d1dcf0; border-radius: 11px; }
+.medmap-specialty-picker.is-invalid { border-color: #c22a2a; }
 .medmap-specialty-picker legend { float: none; width: auto; margin: 0 0 .4rem; padding: 0; font-size: .95rem; }
 .medmap-specialty-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .2rem .9rem; }
 .medmap-specialty-picker small { font-size: .75rem; }

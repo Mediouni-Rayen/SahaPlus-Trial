@@ -13,6 +13,6 @@ p { margin-top: 0; }
 .sp-skip-link { position: fixed; z-index: 3000; top: -5rem; left: 1rem; padding: .65rem 1rem; border-radius: var(--radius-sm); color: var(--cream); background: var(--forest-900); }
 .sp-skip-link:focus { top: .75rem; color: var(--cream); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: rgba(228, 237, 220, .55); }
+::-webkit-scrollbar-track { background: rgba(225, 234, 251, .55); }
 ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--radius-pill); background: var(--sage-300); background-clip: padding-box; }
-* { scrollbar-color: var(--sage-300) rgba(228, 237, 220, .35); scrollbar-width: thin; }
+* { scrollbar-color: var(--sage-300) rgba(225, 234, 251, .35); scrollbar-width: thin; }

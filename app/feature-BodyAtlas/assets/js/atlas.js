@@ -293,10 +293,10 @@
           const w = window.open('', '_blank', 'width=760,height=720');
           if (!w) { window.print(); return; }
           w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Saha+ Pre-Consultation Summary – ${organName}</title>
-            <style>body{font-family:system-ui,sans-serif;color:#1b2a21;max-width:680px;margin:2rem auto;padding:0 1.2rem;line-height:1.55}
-            h1{color:#1f4a35;margin-bottom:.2rem}.meta{color:#66786b;font-size:.9rem;margin-bottom:1.5rem}
-            .box{padding:1rem 1.2rem;border-radius:12px;background:#f6f1e7;border-left:5px solid #1f4a35;margin:1.2rem 0}
-            ul{padding-left:1.2rem}li{margin:.4rem 0}.note{font-size:.82rem;color:#66786b;margin-top:2rem;border-top:1px solid #ddd;padding-top:.8rem}</style>
+            <style>body{font-family:system-ui,sans-serif;color:#131b36;max-width:680px;margin:2rem auto;padding:0 1.2rem;line-height:1.55}
+            h1{color:#143a8c;margin-bottom:.2rem}.meta{color:#55607d;font-size:.9rem;margin-bottom:1.5rem}
+            .box{padding:1rem 1.2rem;border-radius:12px;background:#f3f6fc;border-left:5px solid #143a8c;margin:1.2rem 0}
+            ul{padding-left:1.2rem}li{margin:.4rem 0}.note{font-size:.82rem;color:#55607d;margin-top:2rem;border-top:1px solid #ddd;padding-top:.8rem}</style>
             </head><body><h1>Saha+ Pre-Consultation Summary</h1>
             <p class="meta">Organ: <strong>${organName}</strong> · Recommended Specialty: <strong>${specialty}</strong> · Generated: ${new Date().toLocaleString()}</p>
             <h2>Reported Symptoms (${selected.length})</h2><ul>${rows}</ul>

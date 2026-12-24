@@ -1,15 +1,15 @@
 /* Medical Map – Front Office styles (colours come from shared/assets/css/tokens.css) */
 .medmap {
-  --type-hospital: #c8453b;
+  --type-hospital: #c22a2a;
   --type-clinic: #2f7fb8;
-  --type-donation_center: #c9794a;
+  --type-donation_center: #7a2f8f;
 }
 .medmap-eyebrow { margin: 0 0 .35rem; color: var(--moss-600); font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 
 /* ---------- Filters ---------- */
 .medmap-types { margin: 0; padding-top: 0; padding-bottom: 0; border: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .medmap-types legend { float: none; width: 100%; margin: 0 0 .1rem; font-size: .875rem; font-weight: 600; color: var(--ink); }
-.medmap-type { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border: 1px solid var(--sage-300); border-radius: var(--radius-pill); background: #fffdf7; font-size: .875rem; font-weight: 600; cursor: pointer; user-select: none; }
+.medmap-type { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border: 1px solid var(--sage-300); border-radius: var(--radius-pill); background: #ffffff; font-size: .875rem; font-weight: 600; cursor: pointer; user-select: none; }
 .medmap-type input { position: absolute; opacity: 0; pointer-events: none; }
 .medmap-type:has(input:checked) { border-color: var(--forest-800); background: var(--sage-100); }
 .medmap-type:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -21,15 +21,15 @@
 
 /* ---------- Map ---------- */
 .medmap-map-card { overflow: hidden; padding: 0; }
-.medmap-map { height: 620px; background: #0e1a14; font-family: var(--font-body); z-index: 0; }
+.medmap-map { height: 620px; background: #09101e; font-family: var(--font-body); z-index: 0; }
 @media (max-width: 991.98px) { .medmap-map { height: 440px; } }
 
 /* Markers: a coloured pin with a letter (H, C, D) – one colour per facility type */
 .medmap-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .45); background: var(--muted); }
 .medmap-pin span { transform: rotate(45deg); color: #fff; font-size: .8rem; font-weight: 700; line-height: 1; }
-.medmap-pin--hospital { background: #c8453b; }
+.medmap-pin--hospital { background: #c22a2a; }
 .medmap-pin--clinic { background: #2f7fb8; }
-.medmap-pin--donation_center { background: #c9794a; }
+.medmap-pin--donation_center { background: #7a2f8f; }
 .medmap-pin.is-selected { outline: 3px solid #ffe27a; outline-offset: 2px; }
 .leaflet-popup-content { margin: .7rem .9rem; font-family: var(--font-body); }
 .medmap-popup strong { display: block; color: var(--forest-900); }
@@ -38,7 +38,7 @@
 /* ---------- Side panel ---------- */
 .medmap-panel__body { max-height: 566px; overflow-y: auto; }
 .medmap-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
-.medmap-item { display: block; width: 100%; padding: .7rem .85rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #fffdf7; text-align: left; color: var(--ink); transition: border-color var(--duration-fast), background var(--duration-fast); }
+.medmap-item { display: block; width: 100%; padding: .7rem .85rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #ffffff; text-align: left; color: var(--ink); transition: border-color var(--duration-fast), background var(--duration-fast); }
 .medmap-item:hover, .medmap-item:focus-visible { border-color: var(--moss-600); background: var(--sage-100); }
 .medmap-item__name { display: flex; align-items: center; gap: .45rem; font-weight: 700; }
 .medmap-item__meta { display: block; margin-top: .15rem; color: var(--muted); font-size: .85rem; }
@@ -48,7 +48,7 @@
 .medmap-details dt { color: var(--muted); font-weight: 600; }
 .medmap-details dd { margin: 0; }
 .medmap-details h3 { margin: 1.25rem 0 .6rem; font-size: 1rem; }
-.medmap-offer { padding: .6rem .75rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #fffdf7; }
+.medmap-offer { padding: .6rem .75rem; border: 1px solid var(--sand); border-radius: var(--radius-sm); background: #ffffff; }
 .medmap-offer + .medmap-offer { margin-top: .5rem; }
 .medmap-offer.is-match { border-color: var(--moss-600); background: var(--sage-100); }
 .medmap-offer strong { display: block; }
@@ -57,7 +57,7 @@
 
 /* ---------- Module navigation (tabs + account) ---------- */
 .medmap-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
-.medmap-nav__tabs { display: flex; flex-wrap: wrap; gap: .35rem; padding: .3rem; border: 1px solid var(--sage-300); border-radius: var(--radius-pill); background: #fffdf7; }
+.medmap-nav__tabs { display: flex; flex-wrap: wrap; gap: .35rem; padding: .3rem; border: 1px solid var(--sage-300); border-radius: var(--radius-pill); background: #ffffff; }
 .medmap-nav__tab { padding: .45rem 1rem; border-radius: var(--radius-pill); color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none; }
 .medmap-nav__tab:hover { background: var(--sage-100); color: var(--ink); }
 .medmap-nav__tab.is-active { background: var(--forest-800); color: #fff; }
@@ -70,8 +70,8 @@
 
 /* ---------- Facility page, directory, proposals ---------- */
 .medmap-mini-map { height: 320px; border-radius: var(--radius-lg, 16px); z-index: 0; }
-.medmap-picker { height: 340px; border: 1px solid #b9cbae; border-radius: 11px; z-index: 0; }
-.medmap-picker.is-invalid { border-color: #c8453b; }
+.medmap-picker { height: 340px; border: 1px solid #9fb4da; border-radius: 11px; z-index: 0; }
+.medmap-picker.is-invalid { border-color: #c22a2a; }
 .medmap-facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
 .medmap-facts dt { color: var(--muted); font-weight: 600; }
 .medmap-facts dd { margin: 0; }
@@ -81,11 +81,11 @@
 
 /* ---------- Specialties ---------- */
 .medmap-specialty-picker { margin: 0; padding: .75rem .9rem; border: 1px solid var(--sage-300); border-radius: 14px; }
-.medmap-specialty-picker.is-invalid { border-color: #c8453b; }
+.medmap-specialty-picker.is-invalid { border-color: #c22a2a; }
 .medmap-specialty-picker legend { float: none; width: auto; margin: 0 0 .4rem; padding: 0; font-size: .95rem; }
 .medmap-specialty-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .2rem .9rem; }
 .medmap-specialty-picker small { font-size: .75rem; }
 .medmap-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-.medmap-specialty-card { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--sage-300); border-radius: 14px; background: #fffdf7; color: var(--ink); text-decoration: none; }
+.medmap-specialty-card { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--sage-300); border-radius: 14px; background: #ffffff; color: var(--ink); text-decoration: none; }
 .medmap-specialty-card:hover { border-color: var(--forest-800); color: var(--ink); }
 .medmap-category { margin: 1.5rem 0 .6rem; font-size: 1rem; font-weight: 700; color: var(--moss-600); text-transform: uppercase; letter-spacing: .08em; }

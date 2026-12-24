@@ -110,7 +110,7 @@ $hy = (int)($values['hotspotY'] ?? 250);
             <svg viewBox="0 0 300 600" id="hotspotPickerSvg" class="mx-auto" style="width:100%;max-width:210px;cursor:crosshair" role="img" aria-label="Click to choose organ hotspot coordinates">
               <?php $silhouetteIdPrefix = 'picker'; require __DIR__ . '/../../partials/body_silhouette.php'; ?>
               <circle id="hotspotPickerPulse" cx="<?= $hx ?>" cy="<?= $hy ?>" r="14" fill="#c76d4e" opacity="0.28"/>
-              <circle id="hotspotPickerDot" cx="<?= $hx ?>" cy="<?= $hy ?>" r="7" fill="#1f4a35" stroke="#fff" stroke-width="3"/>
+              <circle id="hotspotPickerDot" cx="<?= $hx ?>" cy="<?= $hy ?>" r="7" fill="#143a8c" stroke="#fff" stroke-width="3"/>
             </svg>
           </div>
           <div class="row g-3 mt-1">

@@ -71,7 +71,7 @@
   L.polygon([
     [[-85, -180], [-85, 180], [85, 180], [85, -180]],
     [tunisia.getSouthWest(), tunisia.getNorthWest(), tunisia.getNorthEast(), tunisia.getSouthEast()]
-  ], { stroke: false, fillColor: '#0e1a14', fillOpacity: 0.72, interactive: false }).addTo(map);
+  ], { stroke: false, fillColor: '#09101e', fillOpacity: 0.72, interactive: false }).addTo(map);
 
   var markerLayer = L.layerGroup().addTo(map);
   var markersById = {};
@@ -293,7 +293,7 @@
     if (positionMarker) { map.removeLayer(positionMarker); positionMarker = null; }
     if (point) {
       positionMarker = L.layerGroup([
-        L.circle(point, { radius: Number(radiusSelect.value) * 1000, color: '#1f4a35', weight: 1, fillOpacity: 0.06, interactive: false }),
+        L.circle(point, { radius: Number(radiusSelect.value) * 1000, color: '#143a8c', weight: 1, fillOpacity: 0.06, interactive: false }),
         L.circleMarker(point, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f7fb8', fillOpacity: 1 }).bindTooltip('Your position')
       ]).addTo(map);
     }

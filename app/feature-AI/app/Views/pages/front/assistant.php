@@ -6,7 +6,7 @@
       <p class="assistant-hero__subtitle">A calm place for general health information and thoughtful next steps.</p>
     </div>
     <div class="hero-leaf" aria-hidden="true">
-      <svg viewBox="0 0 132 122" fill="none"><path d="M66 112C64 83 64 55 69 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M67 80C39 82 24 68 19 43c23-5 42 4 48 37Z" fill="#b7cfa8" stroke="currentColor" stroke-width="1.5"/><path d="M67 61c2-25 17-41 43-45 3 25-10 41-43 45Z" fill="#e4eddc" stroke="currentColor" stroke-width="1.5"/><path d="M66 80 33 50M69 57l29-30" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M64 110c-11 2-20 5-27 10m30-10c10 1 18 4 25 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 132 122" fill="none"><path d="M66 112C64 83 64 55 69 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M67 80C39 82 24 68 19 43c23-5 42 4 48 37Z" fill="#a8c1ee" stroke="currentColor" stroke-width="1.5"/><path d="M67 61c2-25 17-41 43-45 3 25-10 41-43 45Z" fill="#e1eafb" stroke="currentColor" stroke-width="1.5"/><path d="M66 80 33 50M69 57l29-30" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M64 110c-11 2-20 5-27 10m30-10c10 1 18 4 25 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </div>
   </section>
 
@@ -14,7 +14,7 @@
     <section class="assistant-chat" aria-label="Chat with Saha+">
       <header class="assistant-chat__header">
         <div class="assistant-identity">
-          <span class="assistant-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 40V20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M24 26C12 27 8 21 9 12c9-1 15 3 15 14Z" fill="#b7cfa8" stroke="currentColor" stroke-width="1.7"/><path d="M24 20C24 10 30 5 40 6c1 10-5 15-16 14Z" fill="#e4eddc" stroke="currentColor" stroke-width="1.7"/><path d="m14 16 8 8m6-8 7-7" stroke="#1f4a35" stroke-width="1.3" stroke-linecap="round"/><path d="M17 39c4-2 10-2 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="assistant-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 40V20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M24 26C12 27 8 21 9 12c9-1 15 3 15 14Z" fill="#a8c1ee" stroke="currentColor" stroke-width="1.7"/><path d="M24 20C24 10 30 5 40 6c1 10-5 15-16 14Z" fill="#e1eafb" stroke="currentColor" stroke-width="1.7"/><path d="m14 16 8 8m6-8 7-7" stroke="#143a8c" stroke-width="1.3" stroke-linecap="round"/><path d="M17 39c4-2 10-2 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
           <div><h2>Saha+ Care Guide</h2><p><span class="online-dot"></span><span>Here with you</span></p></div>
         </div>
         <button type="button" class="icon-button clear-button" id="clearConversation" title="Clear conversation" aria-label="Clear conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
@@ -22,7 +22,7 @@
 
       <div class="assistant-messages" id="assistantMessages" data-endpoint="<?= e(base_url('index.php?page=assistant-ask')) ?>" data-csrf="<?= e($csrf) ?>" data-account-history="<?= $accountHistory ? '1' : '0' ?>" data-initial-history="<?= e(json_encode($initialHistory, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation">
         <div class="assistant-empty" id="assistantEmptyState">
-          <div class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 160 130" fill="none"><path d="M30 103c13-15 31-22 51-22s39 7 50 22" stroke="#6f9a5b" stroke-width="2" stroke-linecap="round"/><path d="M49 78c-2-21 7-34 27-41 5 19-4 34-27 41Zm33-7c4-23 18-33 40-32-1 21-14 33-40 32Z" fill="#b7cfa8" stroke="#3f7a4a" stroke-width="1.5"/><path d="M80 91V49m0 24L61 59m19 7 24-16" stroke="#3f7a4a" stroke-width="2" stroke-linecap="round"/><circle cx="80" cy="89" r="31" stroke="#ece4d2" stroke-width="2" stroke-dasharray="3 6"/></svg></div>
+          <div class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 160 130" fill="none"><path d="M30 103c13-15 31-22 51-22s39 7 50 22" stroke="#5a84d4" stroke-width="2" stroke-linecap="round"/><path d="M49 78c-2-21 7-34 27-41 5 19-4 34-27 41Zm33-7c4-23 18-33 40-32-1 21-14 33-40 32Z" fill="#a8c1ee" stroke="#2458b9" stroke-width="1.5"/><path d="M80 91V49m0 24L61 59m19 7 24-16" stroke="#2458b9" stroke-width="2" stroke-linecap="round"/><circle cx="80" cy="89" r="31" stroke="#e2e9f6" stroke-width="2" stroke-dasharray="3 6"/></svg></div>
           <h3>Start wherever you are.</h3><p>Ask a question, or choose a gentle place to begin.</p>
           <div class="starter-cards" aria-label="Starter questions">
             <button type="button" class="starter-card" data-question="What are the symptoms of high blood pressure?"><span class="starter-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span><span>Understanding blood pressure</span><span class="starter-card__arrow" aria-hidden="true">↗</span></button>
